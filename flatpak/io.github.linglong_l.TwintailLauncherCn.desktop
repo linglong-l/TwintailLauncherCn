@@ -1,7 +1,7 @@
 [Desktop Entry]
 Categories=Game;
 Comment=Launch mainland China anime games
-Exec=twintaillauncher
+Exec=twintaillauncher-cn
 Icon=io.github.linglong_l.TwintailLauncherCn
 Name=TwintailLauncher CN
 Terminal=false

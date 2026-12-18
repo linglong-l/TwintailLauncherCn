@@ -201,7 +201,13 @@
     "use_existing_install": "使用現有安裝"
   },
   "game_info": {
-    "update_available": "有可用更新"
+    "update_available": "有可用更新",
+    "game_names": {
+      "hk4e_cn": "原神",
+      "hkrpg_cn": "崩壞：星穹鐵道",
+      "nap_cn": "絕區零",
+      "bh3_cn": "崩壞3"
+    }
   },
   "game_settings": {
     "fps_unlocker": {
@@ -479,7 +485,9 @@
       "branch_label": "分支",
       "commit_label": "提交",
       "discord": "加入 Discord 討論組",
+      "fork_notice": "本項目由上游 {upstream_url} fork而來，旨在適配國內YuanShen啟動，請優先使用官方啟動器與上游啟動器，如果你使用，請支持{upstream_name}。\n本項目除國內環境支持外其餘均跟隨上游維護。\n本項目純屬熱愛遊戲，不保證更新與維護，如果期望請自行fork維護",
       "github": "GitHub 儲存庫",
+      "upstream_github": "上游 GitHub 儲存庫",
       "version_label": "版本"
     },
     "downloads": {

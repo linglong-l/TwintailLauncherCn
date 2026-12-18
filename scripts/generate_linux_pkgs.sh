@@ -61,24 +61,24 @@ case "$TYPE" in
         TMPDIR=$(mktemp -d)
         trap "rm -rf $TMPDIR" EXIT
 
-        x86_64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher_${PKGV}_amd64.deb"
-        aarch64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher_${PKGV}_arm64.deb"
+        x86_64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher-cn_${PKGV}_amd64.deb"
+        aarch64_url="$REPO_URL/releases/download/$VERSION/twintaillauncher-cn_${PKGV}_arm64.deb"
 
         echo "Downloading and calculating checksums..."
         if [ -n "${LOCAL_DEB_DIR:-}" ]; then
-            cp "$LOCAL_DEB_DIR/twintaillauncher_${PKGV}_amd64.deb" "$TMPDIR/twintaillauncher-${PKGV}.deb"
-            if [ -f "$LOCAL_DEB_DIR/twintaillauncher_${PKGV}_arm64.deb" ]; then
-                cp "$LOCAL_DEB_DIR/twintaillauncher_${PKGV}_arm64.deb" "$TMPDIR/twintaillauncher-${PKGV}-arm64.deb"
-                aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-${PKGV}-arm64.deb" | cut -d' ' -f1)
+            cp "$LOCAL_DEB_DIR/twintaillauncher-cn_${PKGV}_amd64.deb" "$TMPDIR/twintaillauncher-cn-${PKGV}.deb"
+            if [ -f "$LOCAL_DEB_DIR/twintaillauncher-cn_${PKGV}_arm64.deb" ]; then
+                cp "$LOCAL_DEB_DIR/twintaillauncher-cn_${PKGV}_arm64.deb" "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb"
+                aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb" | cut -d' ' -f1)
             else
                 aarch64_sum="SKIP"
             fi
         else
-            curl -fsSL "$x86_64_url" -o "$TMPDIR/twintaillauncher-${PKGV}.deb"
-            curl -fsSL "$aarch64_url" -o "$TMPDIR/twintaillauncher-${PKGV}-arm64.deb"
-            aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-${PKGV}-arm64.deb" | cut -d' ' -f1)
+            curl -fsSL "$x86_64_url" -o "$TMPDIR/twintaillauncher-cn-${PKGV}.deb"
+            curl -fsSL "$aarch64_url" -o "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb"
+            aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb" | cut -d' ' -f1)
         fi
-        x86_64_sum=$(sha256sum "$TMPDIR/twintaillauncher-${PKGV}.deb" | cut -d' ' -f1)
+        x86_64_sum=$(sha256sum "$TMPDIR/twintaillauncher-cn-${PKGV}.deb" | cut -d' ' -f1)
 
         # Generate ttl-bin/PKGBUILD
         mkdir -p ttl-bin/

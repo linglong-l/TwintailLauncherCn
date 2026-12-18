@@ -3,6 +3,7 @@ import SidebarIconManifest from "../sidebar/SidebarIconManifest.tsx";
 import { POPUPS } from "../popups/POPUPS.ts";
 import { isLinux } from "../../utils/imagePreloader";
 import { motion } from "framer-motion";
+import { localizeGameName } from "../../utils/gameNames";
 
 interface GameInfoItem {
   manifest_enabled: boolean;
@@ -143,13 +144,13 @@ const ManifestsPanel: React.FC<ManifestsPanelProps> = ({
                     popup={openPopup}
                     icon={game.assets.game_icon}
                     background={bg}
-                    name={game.display_name}
+                    name={localizeGameName(game.biz, game.display_name)}
                     enabled={game.manifest_enabled}
                     id={game.biz}
                     currentGame={currentGame}
                     setCurrentGame={setCurrentGame}
                     setOpenPopup={setOpenPopup}
-                    setDisplayName={setDisplayName}
+                    setDisplayName={() => setDisplayName(game.display_name)}
                     setBackground={setBackground}
                     setCurrentInstall={setCurrentInstall}
                     setGameIcon={setGameIcon}

@@ -5,7 +5,6 @@ import { PAGES } from "./components/pages/PAGES.ts";
 import { invoke } from "@tauri-apps/api/core";
 import SidebarSettings from "./components/sidebar/SidebarSettings.tsx";
 import SidebarIconInstall from "./components/sidebar/SidebarIconInstall.tsx";
-import SidebarLink from "./components/sidebar/SidebarLink.tsx";
 import { preloadImages, isLinux, isImagePreloaded } from "./utils/imagePreloader";
 import AppLoadingScreen from "./components/AppLoadingScreen";
 import SidebarManifests from "./components/sidebar/SidebarManifests.tsx";
@@ -24,6 +23,7 @@ import SidebarDownloads from "./components/sidebar/SidebarDownloads";
 import { toPercent } from "./utils/progress";
 import BackgroundControls from "./components/common/BackgroundControls";
 import { setTranslations, translate } from "./utils/i18n";
+import { localizeGameName } from "./utils/gameNames";
 
 
 export default class App extends React.Component<any, any> {
@@ -186,6 +186,8 @@ export default class App extends React.Component<any, any> {
         const primaryProgress = primaryRunningJobId ? this.state.downloadProgressByJobId?.[primaryRunningJobId] : undefined;
         const downloadsPercent =
             typeof primaryProgress?.progress === "number" && typeof primaryProgress?.total === "number" && primaryProgress.total > 0 ? Math.max(0, Math.min(100, toPercent(primaryProgress.progress, primaryProgress.total))) : undefined;
+        const currentBiz = this.currentBiz();
+        const currentDisplayName = localizeGameName(currentBiz, this.state.displayName);
         const buttonType = determineButtonType({
             currentInstall: this.state.currentInstall,
             installSettings: this.state.installSettings,
@@ -386,7 +388,7 @@ export default class App extends React.Component<any, any> {
                                                 popup={this.state.openPopup}
                                                 icon={install.game_icon}
                                                 background={install.game_background}
-                                                name={install.name}
+                                                name={localizeGameName(game?.biz, install.name)}
                                                 enabled={true}
                                                 id={install.id}
                                                 hasUpdate={hasUpdate}
@@ -394,7 +396,7 @@ export default class App extends React.Component<any, any> {
                                                 setOpenPopup={this.setOpenPopup}
                                                 currentPage={this.state.currentPage}
                                                 setCurrentPage={this.setCurrentPage}
-                                                setDisplayName={this.setDisplayName}
+                                                setDisplayName={() => this.setDisplayName(install.name)}
                                                 setBackground={this.setBackground}
                                                 setGameIcon={this.setGameIcon}
                                                 installSettings={this.state.installSettings}
@@ -489,10 +491,6 @@ export default class App extends React.Component<any, any> {
                                 ] : []),
                                 // Settings
                                 <SidebarSettings key="settings" popup={this.state.openPopup} setOpenPopup={this.setOpenPopup} currentPage={this.state.currentPage} setCurrentPage={this.setCurrentPage} />,
-                                // Discord
-                                <SidebarLink key="discord" popup={this.state.openPopup} title={translate("sidebar.discord")} iconType={"discord"} uri={"https://discord.gg/nDMJDwuj7s"} />,
-                                // Donate
-                                <SidebarLink key="donate" popup={this.state.openPopup} title={translate("sidebar.support")} iconType={"donate"} uri={"https://ko-fi.com/twintailteam"} />,
                             ];
 
                             return (
@@ -511,7 +509,7 @@ export default class App extends React.Component<any, any> {
                         })()}
                     </div>
                     <GameInfoOverlay
-                        displayName={this.state.displayName}
+                        displayName={currentDisplayName}
                         gameIcon={this.state.gameIcon}
                         version={(() => {
                             // For installed games, use installSettings.version
@@ -530,17 +528,9 @@ export default class App extends React.Component<any, any> {
                         })()}
                         isVisible={(this.state.currentInstall !== "" || this.state.currentGame !== "") && this.state.openPopup === POPUPS.NONE && this.state.currentPage === PAGES.NONE}
                         imageVersion={this.state.imageVersion}
-                        currentBiz={(() => {
-                            if (this.state.currentInstall) {
-                                const install = this.state.installs.find((i: any) => i.id === this.state.currentInstall);
-                                return this.state.gamesinfo.find((g: any) => g.manifest_id === install?.manifest_id)?.biz;
-                            }
-                            return this.state.currentGame;
-                        })()}
+                        currentBiz={currentBiz}
                         regionOptions={(() => {
-                            const biz = this.state.currentInstall
-                                ? this.state.gamesinfo.find((g: any) => g.manifest_id === this.state.installs.find((i: any) => i.id === this.state.currentInstall)?.manifest_id)?.biz
-                                : this.state.currentGame;
+                            const biz = currentBiz;
                             if (!biz) return [];
                             const family = this.regionFamily(biz);
                             return this.state.gamesinfo
@@ -603,7 +593,7 @@ export default class App extends React.Component<any, any> {
                         gameIcon={this.state.gameIcon}
                         gameBackground={this.state.gameBackground}
                         currentGame={this.state.currentGame}
-                        displayName={this.state.displayName}
+                        displayName={currentDisplayName}
                         openDownloadAsExisting={this.state.openDownloadAsExisting}
                         fetchDownloadSizes={this.fetchDownloadSizes}
                         pushInstalls={this.pushInstalls}
@@ -640,6 +630,7 @@ export default class App extends React.Component<any, any> {
                     downloadQueueState={this.state.downloadQueueState}
                     downloadProgressByJobId={this.state.downloadProgressByJobId}
                     installs={this.state.installs}
+                    gamesinfo={this.state.gamesinfo}
                     speedHistory={this.state.speedHistory}
                     onSpeedSample={this.handleSpeedSample}
                     onClearHistory={this.handleClearSpeedHistory}
@@ -1125,9 +1116,17 @@ export default class App extends React.Component<any, any> {
         return biz.replace(/_(global|cn)$/, "");
     }
 
+    currentBiz() {
+        if (this.state.currentInstall) {
+            const install = this.state.installs.find((i: any) => i.id === this.state.currentInstall);
+            return this.state.gamesinfo.find((g: any) => g.manifest_id === install?.manifest_id)?.biz ?? "";
+        }
+        return this.state.currentGame || "";
+    }
+
     regionLabel(game: any) {
         const region = game.biz.endsWith("_cn") ? translate("game_info.region.china") : translate("game_info.region.global");
-        const name = (game.display_name || "").replace(/\s*\((Global|China)\)\s*$/i, "").trim();
+        const name = localizeGameName(game.biz, game.display_name).replace(/\s*\((Global|China)\)\s*$/i, "").trim();
         return `${name} ${game.latest_version ?? ""} (${region})`.replace(/\s+/g, " ").trim();
     }
 

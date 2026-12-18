@@ -27,7 +27,7 @@
 
 - Linux 下国服原神 7.3.0：启动、文件校验优先更新、Direct3D 11 初始化正常。
 - Linux 下星铁国服 4.7.0：以 Proton 启动正常，`Player.log` 记录 Unity/Direct3D 11 与国服版本号。
-- 自动门禁：`cargo test` 19 项通过；`pnpm run build` 通过。
+- 自动门禁：`cargo test` 21 项通过；`pnpm test:frontend` 6 项通过；`pnpm run build` 通过。
 - Linux 构建：`deb`、`rpm` 可构建；Flatpak `.flatpak` 单文件 bundle 可构建；AUR PKGBUILD 可在本地生成（尚未提交到 AUR）。
 - 镜像流程：镜像前缀设置、下载前询问、镜像失败回退直连、取消下载、失败原因查看已实现；Runner 镜像下载与大文件下载已实测。
 - 国服/国际服双清单加载与左下角区域切换已实现。
@@ -37,10 +37,10 @@
 - 国服清单仓库 **不包含在本仓库中**。如果运行环境缺少本地 `game-manifests-cn` 仓库，应用会跳过加载国服清单，只显示上游全球清单，详见[国服清单要求](#国服清单要求)。
 - XXMI、FPS 解锁在国服环境下的运行时兼容性尚未实测（代码路径已保留）。
 - Windows 构建与运行未由本 fork 验证。
-- Flatpak bundle 已完成构建与导入校验，但未做系统安装后的完整 GUI 回归。
+- Flatpak bundle 已完成构建、导入与文件布局校验；但宿主 glibc（2.44）直接构建的二进制要求 `GLIBC_2.44`，在 `org.gnome.Platform//50` 运行时内启动会报缺失符号，需改用 Flatpak SDK 沙箱内构建后再做完整 GUI 回归。
 - 旧版本数据库迁移到新表结构尚未在真实旧库上完整验证。
 - Runner 下载的“直连 / 关闭取消 / 超时回退直连”等分支仅做了部分人工验证。
-- `deb` / `rpm` 的包名与安装路径仍与上游相同，不能与上游系统包并存；需要并存时请使用 `--data-dir` 运行独立二进制，或确认卸载其一。
+- `deb` / `rpm` 的分发包名、二进制名、desktop 与安装路径已使用 `twintaillauncher-cn`，可与上游系统包并存；但 Tauri identifier、默认数据目录与日志文件名仍沿用上游值，同一用户同时运行仍会共享数据，需使用 `--data-dir` 或 Flatpak 隔离。
 - 当前 fork 没有 GitHub Releases，因此需要自行本地构建分发包。
 
 ## 功能说明
@@ -71,10 +71,12 @@
 
 | 分发包         | 适用发行版              | 说明                                                                                                            |
 | -------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| DEB            | Debian / Ubuntu 系      | `sudo apt install ./twintaillauncher_<version>_amd64.deb`                                                       |
-| RPM            | Fedora / Red Hat 系     | `sudo dnf install ./twintaillauncher-<version>-1.x86_64.rpm`                                                    |
-| Flatpak bundle | 已安装 Flatpak 的 Linux | `flatpak install --user ./twintaillauncher_<version>_x86_64.flatpak`；仅单文件 bundle，不提供 Flatpak 仓库      |
-| AUR / PKGBUILD | Arch Linux 系           | 使用 `scripts/generate_linux_pkgs.sh` 在本地生成 `ttl-bin/`、`ttl-stable-src/`、`ttl-git/` 后执行 `makepkg -si` |
+| DEB            | Debian / Ubuntu 系      | `sudo apt install ./twintaillauncher-cn_<version>_amd64.deb`                                                    |
+| RPM            | Fedora / Red Hat 系     | `sudo dnf install ./twintaillauncher-cn-<version>-1.x86_64.rpm`                                                 |
+| Flatpak bundle | 已安装 Flatpak 的 Linux | `flatpak install --user ./twintaillauncher-cn_<version>_x86_64.flatpak`；仅单文件 bundle，不提供 Flatpak 仓库  |
+| AUR / PKGBUILD | Arch Linux 系           | 使用 `scripts/generate_linux_pkgs.sh` 在本地生成 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git` 的 PKGBUILD（`ttl-bin/`、`ttl-stable-src/`、`ttl-git/`）后执行 `makepkg -si` |
+
+> 分发包名、二进制名（`twintaillauncher-cn`）、desktop 文件与安装路径统一带 `-cn` 后缀，以便与上游系统包并存；`identifier` 保持 `twintaillauncher` 不变，默认数据目录与日志仍与上游相同。
 
 明确不提供：
 
@@ -154,9 +156,9 @@ fork 中保留的五个上游工作流（`build.yml`、`sync-locales.yml`、`upd
 默认数据目录与上游相同（Linux：`~/.local/share/twintaillauncher`）。如需与上游版本或其他副本隔离，可通过命令行参数或环境变量指定独立目录（命令行优先于环境变量，支持 `~`）：
 
 ```shell
-twintaillauncher --data-dir ~/.local/share/twintaillauncher-cn
+twintaillauncher-cn --data-dir ~/.local/share/twintaillauncher-cn
 # 或
-TWINTAIL_DATA_DIR=~/.local/share/twintaillauncher-cn twintaillauncher
+TWINTAIL_DATA_DIR=~/.local/share/twintaillauncher-cn twintaillauncher-cn
 ```
 
 指定后 `storage.db`、`manifests/`、extras 与日志都会写入该目录。Linux 下单实例 D-Bus 名称会按数据目录生成，因此不同数据目录的实例可以并存；Windows 单实例仍按应用 identifier 判断。Flatpak 分发包使用应用 ID `io.github.linglong_l.TwintailLauncherCn`，与上游 `app.twintaillauncher.ttl` 相互隔离。

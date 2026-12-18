@@ -25,6 +25,7 @@ import { SettingsLayout } from "../layout/SettingsLayout.tsx";
 import { SettingsSidebar, SettingsTab } from "../sidebar/SettingsSidebar.tsx";
 import { SettingsSection, ModernToggle, ModernInput, ModernPathInput, ModernSelect } from "../common/SettingsComponents.tsx";
 import { translate } from "../../utils/i18n";
+import { localizeGameName } from "../../utils/gameNames";
 
 
 // Helper for Steam Icon
@@ -161,7 +162,10 @@ export default function GameSettings({
         return installInfo?.game_icon || installSettings.game_icon;
     }, [installs, installSettings.id, installSettings.game_icon]);
 
-    const gameBiz = gameManifest?.biz || "";
+    const gameBiz = gameManifest?.biz
+        || (gamesinfo || []).find((g: any) => g.manifest_id === installSettings.manifest_id)?.biz
+        || "";
+    const localizedInstallName = localizeGameName(gameBiz, installSettings.name) || installSettings.name || "Game Settings";
     const xxmiConfig = installSettings.xxmi_config || {};
     const selectedFps = `${installSettings.fps_value ?? "60"}`;
     const fpsOptionsRaw = (Array.isArray(prefetchedFps) ? prefetchedFps : []).map((opt: any) => ({
@@ -262,7 +266,7 @@ export default function GameSettings({
 
     return (
         <SettingsLayout
-            title={installSettings.name || "Game Settings"}
+            title={localizedInstallName}
             onClose={() => setOpenPopup(POPUPS.NONE)}
             banner={banner}
             icon={icon}
@@ -881,7 +885,7 @@ export default function GameSettings({
                                 ) : (
                                     <div className="flex flex-col gap-4">
                                         <div className="rounded-lg border border-red-500/30 bg-black/30 p-4 text-sm text-red-100/90">
-                                            <p>{translate("game_settings.uninstall.reviewing_header", { install_name: installSettings.name })}</p>
+                                            <p>{translate("game_settings.uninstall.reviewing_header", { install_name: localizedInstallName })}</p>
                                             <p className="mt-2">{translate("game_settings.uninstall.will_delete")}</p>
                                             <p className="text-red-200/80">{translate("game_settings.uninstall.delete_files")}</p>
                                             <p className="text-red-200/80">{translate("game_settings.uninstall.delete_settings")}</p>

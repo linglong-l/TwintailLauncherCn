@@ -26,33 +26,33 @@ jobs:
           fi
       - name: Generate PKGBUILDs
         run: bash scripts/generate_linux_pkgs.sh "${{ env.VERSION }}" aur
-      - name: Publish AUR package (twintaillauncher-bin)
+      - name: Publish AUR package (twintaillauncher-cn-bin)
         if: success()
         uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
         with:
-          pkgname: twintaillauncher-bin
+          pkgname: twintaillauncher-cn-bin
           pkgbuild: ./ttl-bin/PKGBUILD
           commit_username: ${{ secrets.GIT_USER }}
           commit_email: ${{ secrets.GIT_EMAIL }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: "Update to version ${{ env.VERSION }}"
           ssh_keyscan_types: rsa,ecdsa,ed25519
-      - name: Publish AUR package (twintaillauncher)
+      - name: Publish AUR package (twintaillauncher-cn)
         if: success()
         uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
         with:
-          pkgname: twintaillauncher
+          pkgname: twintaillauncher-cn
           pkgbuild: ./ttl-stable-src/PKGBUILD
           commit_username: ${{ secrets.GIT_USER }}
           commit_email: ${{ secrets.GIT_EMAIL }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: "Update to version ${{ env.VERSION }}"
           ssh_keyscan_types: rsa,ecdsa,ed25519
-      - name: Publish AUR package (twintaillauncher-git)
+      - name: Publish AUR package (twintaillauncher-cn-git)
         if: success()
         uses: KSXGitHub/github-actions-deploy-aur@v4.1.3
         with:
-          pkgname: twintaillauncher-git
+          pkgname: twintaillauncher-cn-git
           pkgbuild: ./ttl-git/PKGBUILD
           commit_username: ${{ secrets.GIT_USER }}
           commit_email: ${{ secrets.GIT_EMAIL }}

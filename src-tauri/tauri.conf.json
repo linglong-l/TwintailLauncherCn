@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "twintaillauncher",
+  "productName": "twintaillauncher-cn",
   "version": "2.5.5-cn.1",
   "identifier": "twintaillauncher",
   "build": {
@@ -37,11 +37,11 @@
     "linux": {
       "deb": {
         "files": {
-          "/usr/share/applications/twintaillauncher.desktop": "../twintaillauncher.desktop"
+          "/usr/share/applications/twintaillauncher-cn.desktop": "../twintaillauncher-cn.desktop"
         }
       },
       "rpm": {
-        "desktopTemplate": "../twintaillauncher.desktop"
+        "desktopTemplate": "../twintaillauncher-cn.desktop"
       }
     },
     "resources": [

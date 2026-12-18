@@ -54,6 +54,7 @@ pub fn update_settings_github_mirror_prefix<R: Runtime>(
 ) -> Option<bool> {
     crate::utils::db_manager::update_settings_github_mirror_prefix(&app, path.clone());
     crate::utils::github::set_mirror_prefix(path);
+    crate::utils::mirror_prompt::reset_session_choice();
     Some(true)
 }
 

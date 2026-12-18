@@ -5,7 +5,7 @@ id: io.github.linglong_l.TwintailLauncherCn
 runtime: org.gnome.Platform
 runtime-version: '50'
 sdk: org.gnome.Sdk
-command: twintaillauncher
+command: twintaillauncher-cn
 
 finish-args:
   - --socket=x11
@@ -58,23 +58,25 @@ modules:
         dest-filename: pnpm
         only-arches: [aarch64]
 
-  - name: twintaillauncher
+  - name: twintaillauncher-cn
     buildsystem: simple
     build-commands:
       - pnpm install --frozen-lockfile
       - pnpm build:native --no-bundle
-      - install -Dm755 src-tauri/target/release/twintaillauncher /app/bin/twintaillauncher
+      - install -Dm755 src-tauri/target/release/twintaillauncher-cn /app/bin/twintaillauncher-cn
       - install -Dm644 flatpak/io.github.linglong_l.TwintailLauncherCn.desktop /app/share/applications/io.github.linglong_l.TwintailLauncherCn.desktop
       - install -Dm644 src-tauri/icons/128x128.png /app/share/icons/hicolor/128x128/apps/io.github.linglong_l.TwintailLauncherCn.png
       - install -Dm644 src-tauri/icons/32x32.png /app/share/icons/hicolor/32x32/apps/io.github.linglong_l.TwintailLauncherCn.png
       - install -Dm644 src-tauri/icons/128x128@2x.png /app/share/icons/hicolor/256x256@2/apps/io.github.linglong_l.TwintailLauncherCn.png
       - install -Dm644 flatpak/io.github.linglong_l.TwintailLauncherCn.metainfo.xml /app/share/metainfo/io.github.linglong_l.TwintailLauncherCn.metainfo.xml
-      - install -Dm755 src-tauri/target/release/resources/winetricks /app/lib/twintaillauncher/resources/winetricks
-      - install -Dm755 src-tauri/target/release/resources/reaper /app/lib/twintaillauncher/resources/reaper
-      - install -Dm644 src-tauri/target/release/resources/hkrpg_patch.dll /app/lib/twintaillauncher/resources/hkrpg_patch.dll
-      - install -Dm644 src-tauri/target/release/resources/suspend_start.exe /app/lib/twintaillauncher/resources/suspend_start.exe
-      - mkdir -p /app/lib/twintaillauncher/resources/locales
-      - cp -r src-tauri/target/release/resources/locales/. /app/lib/twintaillauncher/resources/locales/
+      # `tauri build` copies bundled resources next to the binary under
+      # `build/resources`, not `resources`.
+      - install -Dm755 src-tauri/target/release/build/resources/winetricks /app/lib/twintaillauncher-cn/resources/winetricks
+      - install -Dm755 src-tauri/target/release/build/resources/reaper /app/lib/twintaillauncher-cn/resources/reaper
+      - install -Dm644 src-tauri/target/release/build/resources/hkrpg_patch.dll /app/lib/twintaillauncher-cn/resources/hkrpg_patch.dll
+      - install -Dm644 src-tauri/target/release/build/resources/suspend_start.exe /app/lib/twintaillauncher-cn/resources/suspend_start.exe
+      - mkdir -p /app/lib/twintaillauncher-cn/resources/locales
+      - cp -r src-tauri/target/release/build/resources/locales/. /app/lib/twintaillauncher-cn/resources/locales/
       - install -Dm644 LICENSE /app/share/licenses/io.github.linglong_l.TwintailLauncherCn/LICENSE
     sources:
       - type: git

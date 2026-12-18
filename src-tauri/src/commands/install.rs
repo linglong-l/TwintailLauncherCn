@@ -1587,12 +1587,12 @@ pub fn add_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortcut_
                 let bin_name = if is_flatpak() {
                     "flatpak run io.github.linglong_l.TwintailLauncherCn"
                 } else {
-                    "twintaillauncher"
+                    "twintaillauncher-cn"
                 };
                 let icon = if is_flatpak() {
                     "io.github.linglong_l.TwintailLauncherCn"
                 } else {
-                    "twintaillauncher"
+                    "twintaillauncher-cn"
                 };
 
                 let content = format!(
@@ -1672,7 +1672,7 @@ Type=Application
                     exe: if is_flatpak() {
                         "flatpak run io.github.linglong_l.TwintailLauncherCn"
                     } else {
-                        "twintaillauncher"
+                        "twintaillauncher-cn"
                     },
                     start_dir: install.directory.as_str(),
                     icon: install.game_icon.as_str(),
@@ -1774,7 +1774,7 @@ Type=Application
                     .path()
                     .app_local_data_dir()
                     .unwrap()
-                    .join("twintaillauncher.exe");
+                    .join("twintaillauncher-cn.exe");
                 let file = base.join(format!("{}.lnk", shortcut_file_name(install.name.as_str())));
                 let sl = shortcuts_rs::ShellLink::new(
                     bin_name.as_path(),

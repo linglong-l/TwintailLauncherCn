@@ -492,7 +492,9 @@
       "branch_label": "Branch",
       "commit_label": "Commit",
       "discord": "Join Discord",
+      "fork_notice": "This project is forked from upstream {upstream_url} to adapt China YuanShen launches. Please prefer the official launcher and the upstream launcher; if you use this project, please support {upstream_name}.\nApart from China environment support, this project follows upstream maintenance.\nThis project is made out of love for games, with no guarantee of updates or maintenance. If you expect continued maintenance, please fork and maintain it yourself.",
       "github": "GitHub Repository",
+      "upstream_github": "Upstream GitHub Repository",
       "version_label": "Version"
     },
     "downloads": {

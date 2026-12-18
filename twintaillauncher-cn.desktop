@@ -1,9 +1,9 @@
 [Desktop Entry]
 Categories=Game;
 Comment=Your anime games, one launcher
-Exec=twintaillauncher
-Icon=twintaillauncher
-Name=TwintailLauncher
+Exec=twintaillauncher-cn
+Icon=twintaillauncher-cn
+Name=TwintailLauncher CN
 Terminal=false
 Type=Application
 Keywords=genshin;impact;honkai;star;rail;zenless;zone;zero;wuthering;waves;hsr;zzz;hi3;wuwa;gimi;srmi;zzmi;wwmi;himi;xxmi

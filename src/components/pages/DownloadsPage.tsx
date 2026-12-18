@@ -13,6 +13,7 @@ import { ArrowLeft, DownloadCloud } from "lucide-react";
 import { showDialogAsync } from "../../context/DialogContext";
 import { PAGES } from "./PAGES";
 import { CachedImage } from "../common/CachedImage";
+import { gameBizForInstall, localizeGameName } from "../../utils/gameNames";
 
 /* Telemetry sample for graph */
 interface TelemetrySample {
@@ -34,6 +35,7 @@ interface DownloadsPageProps {
   queue: DownloadQueueStatePayload | null;
   progressByJobId: Record<string, DownloadJobProgress>;
   installs: InstallView[];
+  gamesinfo?: any[];
   speedHistory: TelemetrySample[];
   onSpeedSample: (sample: TelemetrySample) => void;
   onClearHistory: () => void;
@@ -187,12 +189,21 @@ export default function DownloadsPage({
   queue,
   progressByJobId,
   installs,
+  gamesinfo,
   speedHistory,
   onSpeedSample,
   onClearHistory,
   downloadSpeedLimitKB,
   imageVersion = 0,
 }: DownloadsPageProps) {
+  const localizeJobName = (rawName: string | undefined, install: any, jobInstallId?: string) => {
+    if (!rawName) return rawName ?? "";
+    let biz = gameBizForInstall(install, gamesinfo);
+    if (!biz && jobInstallId) {
+      biz = (gamesinfo || []).find((g: any) => g.biz === jobInstallId)?.biz || "";
+    }
+    return localizeGameName(biz, rawName);
+  };
   // Canvas ref for graph
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -620,6 +631,9 @@ export default function DownloadsPage({
   // Get install info for banner
   const currentInstall = currentJob ? installs.find((i) => i.id === currentJob.installId) : null;
   const bannerImage = currentInstall?.game_background;
+  const currentJobName = currentJob
+    ? localizeJobName(currentProgress?.name ?? currentJob.name, currentInstall, currentJob.installId)
+    : "";
 
   // Speed limit display
   const limitText =
@@ -662,7 +676,7 @@ export default function DownloadsPage({
                     <div className="flex items-center gap-1.5 text-orange-400 font-medium">
                       <DownloadCloud className="w-3 h-3" />
                       <span className="break-all">
-                        {currentJob?.name ?? translate("downloads_page.kind.download")}
+                        {currentJobName || translate("downloads_page.kind.download")}
                       </span>
                     </div>
                   </div>
@@ -770,7 +784,7 @@ export default function DownloadsPage({
                         WebkitTextStroke: "0.35px rgba(0,0,0,0.8)",
                       }}
                     >
-                      {currentProgress?.name ?? currentJob.name}
+                      {currentJobName}
                     </h3>
                     <p
                       className="text-sm text-gray-200"
@@ -1020,7 +1034,11 @@ export default function DownloadsPage({
                 {queuedJobs.map((job, index) => {
                   const jobProgress = progressByJobId[job.id];
                   const install = installs.find((i) => i.id === job.installId);
-                  const name = jobProgress?.name ?? job.name ?? install?.name ?? job.installId;
+                  const name = localizeJobName(
+                    jobProgress?.name ?? job.name ?? install?.name ?? job.installId,
+                    install,
+                    job.installId,
+                  );
                   const isDragging = draggedJobId === job.id;
                   const isDragOver = dragOverTarget === job.id;
 
@@ -1190,6 +1208,7 @@ export default function DownloadsPage({
               <div className="flex flex-col gap-2">
                 {completedItems.map((job) => {
                   const install = installs.find((i) => i.id === job.installId);
+                  const jobName = localizeJobName(job.name, install, job.installId);
                   const statusColor =
                     job.status === "failed"
                       ? "text-red-400"
@@ -1205,7 +1224,7 @@ export default function DownloadsPage({
                   const showReason = async () => {
                     await showDialogAsync({
                       type: "error",
-                      title: job.name,
+                      title: jobName,
                       message: job.error || translate("downloads_page.no_error_detail"),
                     });
                   };
@@ -1243,8 +1262,8 @@ export default function DownloadsPage({
                       </div>
                       {/* Info */}
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-medium text-white break-all" title={job.name}>
-                          {job.name}
+                        <h4 className="text-sm font-medium text-white break-all" title={jobName}>
+                          {jobName}
                         </h4>
                         <p className="text-xs text-gray-400 mt-0.5">{formatKind(job.kind)}</p>
                       </div>

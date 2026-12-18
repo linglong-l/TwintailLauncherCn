@@ -19,7 +19,7 @@ FLATPAK_ARCH="${FLATPAK_ARCH:-$ARCH}"
 BRANCH="${FLATPAK_BRANCH:-stable}"
 RUNTIME="${FLATPAK_RUNTIME:-org.gnome.Platform//50}"
 OUT_DIR="${OUT_DIR:-$ROOT/dist-packages}"
-OUT_FILE="$OUT_DIR/twintaillauncher_${VERSION}_${FLATPAK_ARCH}.flatpak"
+OUT_FILE="$OUT_DIR/twintaillauncher-cn_${VERSION}_${FLATPAK_ARCH}.flatpak"
 
 if ! command -v flatpak >/dev/null 2>&1; then
     echo "error: flatpak CLI is required to build a Flatpak bundle" >&2
@@ -29,10 +29,10 @@ fi
 # Locate prebuilt release binary/resources; build them if missing.
 TARGET_TRIPLE="${TARGET_TRIPLE:-x86_64-unknown-linux-gnu}"
 TARGET_DIR="$ROOT/src-tauri/target/$TARGET_TRIPLE/release"
-if [ ! -x "$TARGET_DIR/twintaillauncher" ]; then
+if [ ! -x "$TARGET_DIR/twintaillauncher-cn" ]; then
     TARGET_DIR="$ROOT/src-tauri/target/release"
 fi
-if [ ! -x "$TARGET_DIR/twintaillauncher" ]; then
+if [ ! -x "$TARGET_DIR/twintaillauncher-cn" ]; then
     echo "Release binary not found; building without bundles..."
     if [ "$FLATPAK_ARCH" = "x86_64" ]; then
         pnpm tauri build --no-bundle --target "$TARGET_TRIPLE"
@@ -42,7 +42,7 @@ if [ ! -x "$TARGET_DIR/twintaillauncher" ]; then
         TARGET_DIR="$ROOT/src-tauri/target/release"
     fi
 fi
-BIN="$TARGET_DIR/twintaillauncher"
+BIN="$TARGET_DIR/twintaillauncher-cn"
 RES_DIR=""
 for candidate in "$TARGET_DIR/resources" "$TARGET_DIR/build/resources"; do
     if [ -d "$candidate" ]; then RES_DIR="$candidate"; break; fi
@@ -69,13 +69,13 @@ mkdir -p "$REPO_DIR" "$OUT_DIR"
 # This avoids requiring a multi-gigabyte SDK download for local bundle creation.
 flatpak build-init --arch="$FLATPAK_ARCH" "$BUILD_DIR" "$APP_ID" "$RUNTIME" "$RUNTIME"
 
-install -Dm755 "$BIN" "$BUILD_DIR/files/bin/twintaillauncher"
-install -Dm755 "$RES_DIR/reaper" "$BUILD_DIR/files/lib/twintaillauncher/resources/reaper"
-install -Dm755 "$RES_DIR/winetricks" "$BUILD_DIR/files/lib/twintaillauncher/resources/winetricks"
-install -Dm644 "$RES_DIR/hkrpg_patch.dll" "$BUILD_DIR/files/lib/twintaillauncher/resources/hkrpg_patch.dll"
-install -Dm644 "$RES_DIR/suspend_start.exe" "$BUILD_DIR/files/lib/twintaillauncher/resources/suspend_start.exe"
-mkdir -p "$BUILD_DIR/files/lib/twintaillauncher/resources/locales"
-cp -r "$RES_DIR/locales/." "$BUILD_DIR/files/lib/twintaillauncher/resources/locales/"
+install -Dm755 "$BIN" "$BUILD_DIR/files/bin/twintaillauncher-cn"
+install -Dm755 "$RES_DIR/reaper" "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/reaper"
+install -Dm755 "$RES_DIR/winetricks" "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/winetricks"
+install -Dm644 "$RES_DIR/hkrpg_patch.dll" "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/hkrpg_patch.dll"
+install -Dm644 "$RES_DIR/suspend_start.exe" "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/suspend_start.exe"
+mkdir -p "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/locales"
+cp -r "$RES_DIR/locales/." "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/locales/"
 
 install -Dm644 "$ROOT/flatpak/$APP_ID.desktop" "$BUILD_DIR/files/share/applications/$APP_ID.desktop"
 install -Dm644 "$ROOT/flatpak/$APP_ID.metainfo.xml" "$BUILD_DIR/files/share/metainfo/$APP_ID.metainfo.xml"
@@ -85,7 +85,7 @@ install -Dm644 "$ROOT/src-tauri/icons/128x128@2x.png" "$BUILD_DIR/files/share/ic
 install -Dm644 "$ROOT/LICENSE" "$BUILD_DIR/files/share/licenses/$APP_ID/LICENSE"
 
 flatpak build-finish "$BUILD_DIR" \
-    --command=twintaillauncher \
+    --command=twintaillauncher-cn \
     --socket=x11 \
     --socket=pulseaudio \
     --device=all \

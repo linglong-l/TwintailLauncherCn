@@ -211,6 +211,12 @@
   },
   "game_info": {
     "update_available": "有可用更新",
+    "game_names": {
+      "hk4e_cn": "原神",
+      "hkrpg_cn": "崩坏：星穹铁道",
+      "nap_cn": "绝区零",
+      "bh3_cn": "崩坏3"
+    },
     "region": {
       "china": "国服",
       "global": "国际服"
@@ -492,7 +498,9 @@
       "branch_label": "分支",
       "commit_label": "提交",
       "discord": "加入 Discord 讨论组",
+      "fork_notice": "本项目由上游 {upstream_url} fork而来，旨在适配国内YuanShen启动，请优先使用官方启动器与上游启动器，如果你使用，请支持{upstream_name}。\n本项目除国内环境支持外其余均跟随上游维护。\n本项目纯属热爱游戏，不保证更新与维护，如果期望请自行fork维护",
       "github": "GitHub 仓库",
+      "upstream_github": "上游 GitHub 仓库",
       "version_label": "版本"
     },
     "downloads": {

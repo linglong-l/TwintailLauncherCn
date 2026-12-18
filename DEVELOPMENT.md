@@ -171,14 +171,18 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - 覆盖范围包括 `storage.db`、`manifests/`、extras 与日志（默认日志 `<data-dir>/logs/twintaillauncher.log`）。
 - Linux 单实例 D-Bus 名称会根据数据目录生成，不同数据目录可并存；Windows 仍按应用 identifier 单实例。
 - 不会自动迁移旧数据目录内容。
-- deb/rpm 的二进制名、desktop 与安装路径仍与上游相同，系统包与上游不能并存；Flatpak 使用独立应用 ID `io.github.linglong_l.TwintailLauncherCn`。
+- 分发包名、二进制名（`twintaillauncher-cn`）、desktop 与安装路径统一带 `-cn` 后缀，系统包可与上游并存；但 `identifier` 仍为 `twintaillauncher`，默认数据目录与日志文件名也保持兼容，共享同一用户数据目录同时运行仍需 `--data-dir` 隔离。
+- Flatpak 使用独立应用 ID `io.github.linglong_l.TwintailLauncherCn`。
+- Linux 游戏桌面快捷方式与 Steam 快捷方式在非 Flatpak 下调用 `twintaillauncher-cn`（图标名同为 `twintaillauncher-cn`），Windows 桌面快捷方式指向 `twintaillauncher-cn.exe`；Flatpak 仍使用 `flatpak run io.github.linglong_l.TwintailLauncherCn`。
 
 ## 打包与分发
 
 ### deb / rpm
 
 - `pnpm run build:linux` 使用 Tauri 目标 `deb`、`rpm`（`src-tauri/tauri.conf.json` 中已移除 `appimage`）。
-- deb 将 `twintaillauncher.desktop` 安装到 `/usr/share/applications/`；rpm 通过 `desktopTemplate` 使用同一文件。
+- `Cargo.toml` 包名与 `tauri.conf.json` 的 `productName` 均为 `twintaillauncher-cn`（lib 名保持 `twintaillauncher_lib`）：Cargo 包名决定二进制名与运行时 `resource_dir()`（`../lib/twintaillauncher-cn`），`productName` 决定 deb/rpm 资源目录（`/usr/lib/twintaillauncher-cn`）、desktop 文件名与产物名，两者必须保持一致。
+- deb 将 `twintaillauncher-cn.desktop` 安装到 `/usr/share/applications/`；rpm 通过 `desktopTemplate` 使用同一文件；产物为 `twintaillauncher-cn_<version>_amd64.deb` 与 `twintaillauncher-cn-<version>-1.x86_64.rpm`，二进制位于 `/usr/bin/twintaillauncher-cn`，图标名为 `twintaillauncher-cn.png`，资源位于 `/usr/lib/twintaillauncher-cn/resources/`。
+- `identifier` 保持 `twintaillauncher`，默认数据目录与日志文件名不迁移。
 - 资源通过 `tauri.conf.json` 的 `bundle.resources` 打包，运行时应通过 `utils::resources_dir()` 查找。
 
 ### Flatpak bundle
@@ -187,16 +191,18 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - 推荐直接运行 `pnpm run build:flatpak`（即 `scripts/build_flatpak_bundle.sh`）：
   - 需要本机安装 `flatpak` 与 `org.gnome.Platform//50`；
   - 复用已构建的 release 二进制与资源，若缺失会尝试 `pnpm tauri build --no-bundle`；
-  - 生成 `dist-packages/twintaillauncher_<version>_x86_64.flatpak`；
+  - 生成 `dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak`；
   - 临时 OSTree 仓库在结束后删除，**不创建或发布 Flatpak 仓库**。
+  - 注意：该脚本打包的是宿主直接构建的二进制，要求宿主 glibc 不高于运行时的 glibc。当前 Fedora 45 宿主 glibc 2.44 构建的二进制在 `org.gnome.Platform//50` 内会报 `GLIBC_2.44 not found`；需要可运行 bundle 时应使用 Flatpak SDK / `flatpak-builder` 按 manifest 在沙箱内编译。
+- Flatpak 内二进制为 `/app/bin/twintaillauncher-cn`，资源位于 `/app/lib/twintaillauncher-cn/resources/`，`--command` 为 `twintaillauncher-cn`；desktop 的 `Icon` 仍按应用 ID `io.github.linglong_l.TwintailLauncherCn` 命名。
 - `flatpak/io.github.linglong_l.TwintailLauncherCn.yml` 是供有 SDK 环境时从源码构建的 manifest；源码 URL 固定为 `https://github.com/linglong-l/TwintailLauncherCn.git` 的 `cn-linglongl` 分支。
 - 沙箱权限包含 `--device=all`、网络、音频、`/media`、`/mnt`、Steam 目录、MangoHud、Gamescope 与 `~/GitProjects/game-manifests-cn:ro` 等；不是面向 Flathub 的强沙箱配置，也不提交 Flathub。
-- 已验证 bundle 构建与导入；完整桌面环境安装后的 GUI 回归尚未验证。
+- 已验证 bundle 构建、导入与文件布局（`/app/bin/twintaillauncher-cn`、`/app/lib/twintaillauncher-cn/resources/`、`command=twintaillauncher-cn`）；运行时启动受宿主 glibc 2.44 与 `org.gnome.Platform//50` 不匹配限制，尚未做完整 GUI 回归。
 
 ### AUR / PKGBUILD
 
 - `scripts/generate_linux_pkgs.sh [version] [aur]`：
-  - 默认版本从 `package.json` 读取，生成 `ttl-bin/`、`ttl-stable-src/`、`ttl-git/` 的 `PKGBUILD`；
+  - 默认版本从 `package.json` 读取，生成 `ttl-bin/`、`ttl-stable-src/`、`ttl-git/` 的 `PKGBUILD`，对应包名为 `twintaillauncher-cn-bin`、`twintaillauncher-cn`、`twintaillauncher-cn-git`；
   - 默认仓库 `https://github.com/linglong-l/TwintailLauncherCn`，默认分支 `cn-linglongl`，可用 `REPO_URL` / `GIT_BRANCH` 覆盖；
   - `ttl-bin` 默认需要下载 Release 中的 `.deb` 计算校验和；当前 fork 无 Releases，本地可用 `LOCAL_DEB_DIR=<deb目录>` 指向本地 deb，并可用 `SKIP_GIT_FETCH=1` 跳过网络 fetch；
   - 生成目录已被 `.gitignore` 忽略；当前没有启用自动发布 AUR 的工作流。
@@ -230,11 +236,12 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 | 检查 | 结果 |
 | --- | --- |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | 19 passed / 0 failed |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | 21 passed / 0 failed |
+| `pnpm test:frontend` | 6 passed / 0 failed |
 | `pnpm run build` | 通过（仍有既有 chunk 体积与动态导入提示） |
-| `pnpm run build:linux` | 已通过，产出 deb / rpm |
-| `pnpm run build:flatpak` | 已通过，产出 `dist-packages/twintaillauncher_2.5.5-cn.1_x86_64.flatpak` |
-| AUR PKGBUILD 本地生成 | 已通过（`LOCAL_DEB_DIR` + `SKIP_GIT_FETCH`） |
+| `pnpm run build:linux` | 已通过，产出 `twintaillauncher-cn_2.5.5-cn.1_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.1-1.x86_64.rpm` |
+| `pnpm run build:flatpak` | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.1_x86_64.flatpak`（导入与文件布局已校验） |
+| AUR PKGBUILD 本地生成 | 已通过（`LOCAL_DEB_DIR` + `SKIP_GIT_FETCH`，包名 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git`） |
 | 工作流 YAML 语法 | 新增 `sync-upstream.yml` 已在 GitHub 实测同步成功 |
 
 ### 已人工 / 真机验证
@@ -253,7 +260,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - 手动添加仓库走镜像时的目录名（代码固定使用仓库 ID，仍需手工回归）。
 - 跨服清单替换后的运行时拒绝弹窗。
 - XXMI、FPS 解锁在国服安装上的运行时实测（当前测试环境缺少对应包/未启用）。
-- Flatpak 安装后的完整 GUI/启动回归。
+- Flatpak 安装后的完整 GUI/启动回归（当前宿主构建二进制与 `org.gnome.Platform//50` 存在 glibc 2.44 兼容问题，需 SDK 内构建）。
 - deb / rpm 安装到系统后的完整回归。
 - Windows 构建与运行路径。
 - 遥测域名及部分引擎日志路径的完整核验。

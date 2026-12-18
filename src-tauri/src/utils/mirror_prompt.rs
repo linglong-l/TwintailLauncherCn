@@ -26,6 +26,48 @@ fn ready_state() -> &'static (Mutex<bool>, Condvar) {
 /// Serialize mirror dialogs: only one dialog can be shown at a time.
 static PROMPT_LOCK: Mutex<()> = Mutex::new(());
 
+#[derive(Clone)]
+struct SessionChoice {
+    prefix: String,
+    choice: MirrorChoice,
+}
+
+/// In-memory mirror decision for the current process. Never persisted, so every
+/// launch asks again; changing the mirror prefix invalidates the cached decision.
+static SESSION_CHOICE: OnceLock<Mutex<Option<SessionChoice>>> = OnceLock::new();
+fn session_choice() -> &'static Mutex<Option<SessionChoice>> {
+    SESSION_CHOICE.get_or_init(|| Mutex::new(None))
+}
+
+fn cached_choice(prefix: &str) -> Option<MirrorChoice> {
+    let guard = session_choice().lock().unwrap_or_else(|e| e.into_inner());
+    match guard.as_ref() {
+        Some(saved) if saved.prefix == prefix => Some(saved.choice),
+        _ => None,
+    }
+}
+
+fn remember_choice(prefix: &str, choice: MirrorChoice) {
+    *session_choice().lock().unwrap_or_else(|e| e.into_inner()) = Some(SessionChoice {
+        prefix: prefix.to_string(),
+        choice,
+    });
+}
+
+/// Forget the current session decision, e.g. after the mirror setting was edited.
+pub fn reset_session_choice() {
+    *session_choice().lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+fn choice_to_remember(choice: MirrorChoice) -> MirrorChoice {
+    // Cancel still aborts the current operation, but later operations this
+    // launch must not prompt again; use direct connection for them.
+    match choice {
+        MirrorChoice::Cancel => MirrorChoice::Direct,
+        other => other,
+    }
+}
+
 /// Called by the frontend once its dialog listener is registered.
 pub fn mark_frontend_ready() {
     FRONTEND_READY.store(true, Ordering::Release);
@@ -78,7 +120,9 @@ pub fn resolve_prompt(callback_id: &str, button_index: usize) {
     }
 }
 
-/// 仅当目标 URL 确实会被镜像改写时通知用户；无「不再询问」；关闭对话框视为取消，超时默认走原始（直连）路径。
+/// 仅当目标 URL 确实会被镜像改写时通知用户；每次启动首次需要走镜像时询问一次，
+/// 同一进程后续复用内存中的选择（修改镜像前缀会失效）；关闭对话框视为取消本次操作，
+/// 超时默认走原始（直连）路径。
 pub fn confirm_mirror<R: Runtime>(app: &AppHandle<R>, target: &str) -> MirrorChoice {
     if !crate::utils::github::mirror_configured() || !crate::utils::github::would_mirror(target) {
         return MirrorChoice::Direct;
@@ -88,12 +132,22 @@ pub fn confirm_mirror<R: Runtime>(app: &AppHandle<R>, target: &str) -> MirrorCho
         return MirrorChoice::Direct;
     }
 
+    let prefix = crate::utils::github::mirror_prefix();
+    if let Some(choice) = cached_choice(&prefix) {
+        log::debug!(
+            "Reusing session mirror choice {:?} for {} (mirror {})",
+            choice,
+            target,
+            prefix
+        );
+        return choice;
+    }
+
     wait_frontend_ready();
 
     let id = format!("mirror_prompt_{}", uuid::Uuid::now_v7());
     let (tx, rx) = channel();
     pending().lock().unwrap().insert(id.clone(), tx);
-    let prefix = crate::utils::github::mirror_prefix();
     let vars = HashMap::from([("target", target), ("mirror", prefix.as_str())]);
     crate::utils::show_dialog_with_callback(
         app,
@@ -112,7 +166,13 @@ pub fn confirm_mirror<R: Runtime>(app: &AppHandle<R>, target: &str) -> MirrorCho
         .recv_timeout(Duration::from_secs(300))
         .unwrap_or(MirrorChoice::Direct);
     pending().lock().unwrap().remove(&id);
-    log::info!("Mirror prompt for {} resolved as {:?}", target, choice);
+    remember_choice(&prefix, choice_to_remember(choice));
+    log::info!(
+        "Mirror prompt for {} resolved as {:?} (remembered {:?} for this launch)",
+        target,
+        choice,
+        choice_to_remember(choice)
+    );
     choice
 }
 
@@ -203,6 +263,41 @@ pub fn first_url_for(map: &HashMap<String, DownloadUrlPlan>, original: &str) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    static SESSION_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn session_choice_is_memoized_for_same_prefix_and_invalidated_by_prefix_change() {
+        let _guard = SESSION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        reset_session_choice();
+        remember_choice("https://mirror-a.example/https://github.com", MirrorChoice::Mirror);
+        assert_eq!(
+            cached_choice("https://mirror-a.example/https://github.com"),
+            Some(MirrorChoice::Mirror)
+        );
+        assert_eq!(
+            cached_choice("https://mirror-b.example/https://github.com"),
+            None
+        );
+        reset_session_choice();
+        assert_eq!(
+            cached_choice("https://mirror-a.example/https://github.com"),
+            None
+        );
+    }
+
+    #[test]
+    fn cancel_remembers_direct_for_following_operations() {
+        let _guard = SESSION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        reset_session_choice();
+        assert_eq!(choice_to_remember(MirrorChoice::Cancel), MirrorChoice::Direct);
+        assert_eq!(choice_to_remember(MirrorChoice::Mirror), MirrorChoice::Mirror);
+        assert_eq!(choice_to_remember(MirrorChoice::Direct), MirrorChoice::Direct);
+    }
 
     #[test]
     fn direct_choice_only_has_direct_attempt() {

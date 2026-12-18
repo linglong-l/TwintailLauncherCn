@@ -20,8 +20,12 @@ function getNestedValue(obj: Record<string, any>, key: string): string | undefin
     return getNestedValue(sectionObj, subKey);
 }
 
+export function translateOptional(key: string): string | undefined {
+    return getNestedValue(translations, key) ?? getNestedValue(fallback, key);
+}
+
 export function translate(key: string, vars?: Record<string, string>): string {
-    const value = getNestedValue(translations, key) ?? getNestedValue(fallback, key);
+    const value = translateOptional(key);
     if (value == null) return key;
     return vars ? value.replace(/\{(\w+)}/g, (_: string, name: string) => vars[name] ?? `{${name}}`) : value;
 }

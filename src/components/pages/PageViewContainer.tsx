@@ -45,6 +45,7 @@ interface PageViewContainerProps {
     downloadQueueState: DownloadQueueStatePayload | null;
     downloadProgressByJobId: Record<string, DownloadJobProgress>;
     installs: InstallView[];
+    gamesinfo?: any[];
     speedHistory: TelemetrySample[];
     onSpeedSample: (sample: TelemetrySample) => void;
     onClearHistory: () => void;
@@ -69,6 +70,7 @@ export default function PageViewContainer({
     downloadQueueState,
     downloadProgressByJobId,
     installs,
+    gamesinfo,
     speedHistory,
     onSpeedSample,
     onClearHistory,
@@ -132,6 +134,7 @@ export default function PageViewContainer({
                         queue={downloadQueueState}
                         progressByJobId={downloadProgressByJobId}
                         installs={installs}
+                        gamesinfo={gamesinfo}
                         speedHistory={speedHistory}
                         onSpeedSample={onSpeedSample}
                         onClearHistory={onClearHistory}
