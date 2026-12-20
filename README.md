@@ -67,6 +67,8 @@
 ## 安装与使用
 
 > 本 fork 不启用上游自动发版工作流；手动创建的 Release 附件位于 GitHub Releases 页面（标签 `ttl-v<version>`），也可按下文自行本地构建。当前不提供 arm64 分发包。
+>
+> 每个 Release 均附带 `SHA256SUMS` 校验文件；下载附件后请在同一目录执行 `sha256sum -c SHA256SUMS` 校验，校验通过后再安装。
 
 本 fork 支持的 Linux 分发包：
 

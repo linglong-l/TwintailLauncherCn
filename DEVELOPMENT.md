@@ -218,7 +218,8 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 ### GitHub Release（手动）
 
 - 标签格式：`ttl-v<version>`（如 `ttl-v2.5.5-cn.2`），标签指向 `cn-linglongl` 上要发布的提交；
-- 附件：`twintaillauncher-cn_<version>_amd64.deb`、`twintaillauncher-cn-<version>-1.x86_64.rpm`、`dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak`；
+- 附件：`twintaillauncher-cn_<version>_amd64.deb`、`twintaillauncher-cn-<version>-1.x86_64.rpm`、`dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak` 以及用于下载后校验的 `SHA256SUMS`；
+- `SHA256SUMS` 由同目录下的三个预构建附件生成（`sha256sum <附件...> > SHA256SUMS`），必须随 Release 一起上传；Release 说明中同时列出各附件 SHA-256 与 `sha256sum -c SHA256SUMS` 校验命令；
 - 发布包须在 Ubuntu 22.04 LTS（glibc 2.35）容器中构建，并确认包内所有 ELF 的最高 `GLIBC_*` 符号要求不高于 `GLIBC_2.35`；Flatpak bundle 的 `scripts/build_flatpak_bundle.sh` 会自动执行该基线检查（默认 `GLIBC_MAX=2.35`）；
 - 当前仅构建 amd64；`stable-src` AUR 包依赖 GitHub 自动生成的标签源码压缩包，`ttl-bin` 依赖上述 Release 附件；
 - 自动发版工作流保持禁用，Release 由维护者手动创建。
