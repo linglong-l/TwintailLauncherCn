@@ -243,7 +243,7 @@ pub fn open_folder<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.directory_open_failed",
                                 None,
                                 None,
@@ -255,7 +255,7 @@ pub fn open_folder<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.xxmi_folder_not_found",
                         None,
                         None,
@@ -278,7 +278,7 @@ pub fn open_folder<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.directory_open_failed",
                                 None,
                                 None,
@@ -290,7 +290,7 @@ pub fn open_folder<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.game_dir_open_failed",
                         None,
                         None,
@@ -311,7 +311,7 @@ pub fn open_folder<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.directory_open_failed",
                                 None,
                                 None,
@@ -323,7 +323,7 @@ pub fn open_folder<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.runner_dir_open_failed",
                         None,
                         None,
@@ -344,7 +344,7 @@ pub fn open_folder<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.directory_open_failed",
                                 None,
                                 None,
@@ -356,7 +356,7 @@ pub fn open_folder<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.runner_dir_open_failed",
                         None,
                         None,
@@ -377,7 +377,7 @@ pub fn open_folder<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.directory_open_failed",
                                 None,
                                 None,
@@ -389,7 +389,7 @@ pub fn open_folder<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.prefix_dir_open_failed",
                         None,
                         None,
@@ -427,7 +427,7 @@ pub fn open_folder<R: Runtime>(
                                     show_dialog_with_callback(
                                         &app,
                                         "error",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.directory_open_failed",
                                         None,
                                         None,
@@ -439,7 +439,7 @@ pub fn open_folder<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.engine_log_dir_open_failed",
                                 None,
                                 None,
@@ -450,7 +450,7 @@ pub fn open_folder<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.prefix_dir_open_failed",
                             None,
                             None,
@@ -478,7 +478,7 @@ pub fn open_folder<R: Runtime>(
                                 crate::utils::show_dialog_with_callback(
                                     &app,
                                     "error",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.directory_open_failed",
                                     None,
                                     None,
@@ -490,7 +490,7 @@ pub fn open_folder<R: Runtime>(
                         crate::utils::show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.engine_log_dir_open_failed",
                             None,
                             None,
@@ -519,7 +519,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
                             show_dialog_with_callback(
                                 &app,
                                 "info",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.prefix_repair_queued",
                                 None,
                                 None,
@@ -530,7 +530,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.prefix_repair_failed",
                                 None,
                                 None,
@@ -542,7 +542,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.prefix_not_initialized",
                         None,
                         None,
@@ -563,7 +563,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.steamrt3_repair_failed",
                             None,
                             None,
@@ -575,7 +575,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.steamrt3_not_downloaded",
                     None,
                     None,
@@ -593,7 +593,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.steamrt4_repair_failed",
                             None,
                             None,
@@ -605,7 +605,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.steamrt4_not_downloaded",
                     None,
                     None,
@@ -615,7 +615,7 @@ pub fn empty_folder<R: Runtime>(app: AppHandle<R>, install_id: String, path_type
             show_dialog_with_callback(
                 &app,
                 "info",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.steamrt_repair_restart",
                 Some(vec!["dialogs.buttons.restart_now"]),
                 Some("dialog_steamrt_repair"),
@@ -648,7 +648,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.regedit_prefix_not_initialized",
                                 None,
                                 None,
@@ -723,7 +723,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                         show_dialog_with_callback(
                                             &app,
                                             "error",
-                                            "TwintailLauncher",
+                                            crate::utils::APP_NAME,
                                             "dialogs.regedit_exec_failed",
                                             None,
                                             None,
@@ -736,7 +736,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                     show_dialog_with_callback(
                                         &app,
                                         "error",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.regedit_exec_incorrect",
                                         None,
                                         None,
@@ -748,7 +748,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                 show_dialog_with_callback(
                                     &app,
                                     "error",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.regedit_exec_critical",
                                     None,
                                     None,
@@ -760,7 +760,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.regedit_runner_not_found",
                             None,
                             None,
@@ -783,7 +783,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.control_prefix_not_initialized",
                                 None,
                                 None,
@@ -858,7 +858,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                         show_dialog_with_callback(
                                             &app,
                                             "error",
-                                            "TwintailLauncher",
+                                            crate::utils::APP_NAME,
                                             "dialogs.control_exec_failed",
                                             None,
                                             None,
@@ -871,7 +871,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                     show_dialog_with_callback(
                                         &app,
                                         "error",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.control_exec_incorrect",
                                         None,
                                         None,
@@ -883,7 +883,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                 show_dialog_with_callback(
                                     &app,
                                     "error",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.control_exec_critical",
                                     None,
                                     None,
@@ -895,7 +895,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.control_runner_not_found",
                             None,
                             None,
@@ -918,7 +918,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.cmd_prefix_not_initialized",
                                 None,
                                 None,
@@ -993,7 +993,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                         show_dialog_with_callback(
                                             &app,
                                             "error",
-                                            "TwintailLauncher",
+                                            crate::utils::APP_NAME,
                                             "dialogs.cmd_exec_failed",
                                             None,
                                             None,
@@ -1006,7 +1006,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                     show_dialog_with_callback(
                                         &app,
                                         "error",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.cmd_exec_incorrect",
                                         None,
                                         None,
@@ -1018,7 +1018,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                 show_dialog_with_callback(
                                     &app,
                                     "error",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.cmd_exec_critical",
                                     None,
                                     None,
@@ -1030,7 +1030,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.cmd_runner_not_found",
                             None,
                             None,
@@ -1053,7 +1053,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.winecfg_prefix_not_initialized",
                                 None,
                                 None,
@@ -1128,7 +1128,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                         show_dialog_with_callback(
                                             &app,
                                             "error",
-                                            "TwintailLauncher",
+                                            crate::utils::APP_NAME,
                                             "dialogs.winecfg_exec_failed",
                                             None,
                                             None,
@@ -1141,7 +1141,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                     show_dialog_with_callback(
                                         &app,
                                         "error",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.winecfg_exec_incorrect",
                                         None,
                                         None,
@@ -1153,7 +1153,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                 show_dialog_with_callback(
                                     &app,
                                     "error",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.winecfg_exec_critical",
                                     None,
                                     None,
@@ -1165,7 +1165,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.winecfg_runner_not_found",
                             None,
                             None,
@@ -1217,7 +1217,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                     show_dialog_with_callback(
                                         &app,
                                         "error",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.steamrt3_diagnostics_failed",
                                         None,
                                         None,
@@ -1230,7 +1230,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                 show_dialog_with_callback(
                                     &app,
                                     "error",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.steamrt_diagnostics_exec_incorrect",
                                     None,
                                     None,
@@ -1242,7 +1242,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.steamrt_diagnostics_exec_critical",
                                 None,
                                 None,
@@ -1256,7 +1256,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.steamrt3_log_open_failed",
                                 None,
                                 None,
@@ -1268,7 +1268,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.steamrt3_not_downloaded_diag",
                         None,
                         None,
@@ -1318,7 +1318,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                     show_dialog_with_callback(
                                         &app,
                                         "error",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.steamrt4_diagnostics_failed",
                                         None,
                                         None,
@@ -1331,7 +1331,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                                 show_dialog_with_callback(
                                     &app,
                                     "error",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.steamrt_diagnostics_exec_incorrect",
                                     None,
                                     None,
@@ -1343,7 +1343,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.steamrt_diagnostics_exec_critical",
                                 None,
                                 None,
@@ -1357,7 +1357,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.steamrt4_log_open_failed",
                                 None,
                                 None,
@@ -1369,7 +1369,7 @@ pub fn open_in_prefix<R: Runtime>(app: AppHandle<R>, install_id: String, path_ty
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.steamrt4_not_downloaded_diag",
                         None,
                         None,
@@ -1398,15 +1398,15 @@ pub async fn check_app_update<R: Runtime>(app: AppHandle<R>) -> bool {
         let cfg = app.config();
         match compare_version(cfg.version.clone().unwrap().as_str(), v.as_str()) {
             std::cmp::Ordering::Less => {
-                log::info!("You are running outdated version of TwintailLauncher!");
+                log::info!("You are running outdated version of TTL_Linglong-l!");
                 true
             }
             std::cmp::Ordering::Equal => {
-                log::info!("You are running up to date version of TwintailLauncher!");
+                log::info!("You are running up to date version of TTL_Linglong-l!");
                 false
             }
             std::cmp::Ordering::Greater => {
-                log::info!("You are running newer version of TwintailLauncher! Is it dev build?");
+                log::info!("You are running newer version of TTL_Linglong-l! Is it dev build?");
                 false
             }
         }
@@ -1495,7 +1495,7 @@ pub async fn sync_startup_repositories<R: Runtime>(app: AppHandle<R>) -> bool {
                 show_dialog_with_callback(
                     &sync_app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.repo_sync_failed",
                     Some(vec!["dialogs.buttons.ok"]),
                     None,

@@ -383,7 +383,7 @@ pub fn run() {
         sync_startup_repositories
     ])
     .build(tauri::generate_context!())
-    .expect("Error while running TwintailLauncher!");
+    .expect("Error while running TTL_Linglong-l!");
 
     builder.run(|app, event| match &event {
         RunEvent::WindowEvent { event, .. } => match event {

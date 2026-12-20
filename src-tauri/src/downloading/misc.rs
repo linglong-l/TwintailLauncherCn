@@ -38,7 +38,7 @@ pub fn download_or_update_steamrt3<R: Runtime>(app: &AppHandle<R>) {
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.steamrt3_dir_prepare_failed",
                     None,
                     None,
@@ -60,7 +60,7 @@ pub fn download_or_update_steamrt3<R: Runtime>(app: &AppHandle<R>) {
                 show_dialog_with_callback(
                     app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.steamrt3_dl_error",
                     Some(vec!["dialogs.buttons.ok"]),
                     Some("dialog_steamrt3_dl_fail"),
@@ -223,7 +223,7 @@ pub fn run_steamrt3_download<R: Runtime>(
         show_dialog_with_callback(
             &app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             if payload.is_update {
                 "dialogs.steamrt3_update_error"
             } else {
@@ -263,7 +263,7 @@ pub fn download_or_update_steamrt4<R: Runtime>(app: &AppHandle<R>) {
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.steamrt4_dir_prepare_failed",
                     None,
                     None,
@@ -285,7 +285,7 @@ pub fn download_or_update_steamrt4<R: Runtime>(app: &AppHandle<R>) {
                 show_dialog_with_callback(
                     app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.steamrt4_dl_error",
                     Some(vec!["dialogs.buttons.ok"]),
                     Some("dialog_steamrt4_dl_fail"),
@@ -448,7 +448,7 @@ pub fn run_steamrt4_download<R: Runtime>(
         show_dialog_with_callback(
             &app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             if payload.is_update {
                 "dialogs.steamrt4_update_error"
             } else {
@@ -714,7 +714,7 @@ pub fn run_runner_download<R: Runtime>(
             show_dialog_with_callback(
                 &app,
                 "error",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.runner_download_error",
                 Some(vec!["dialogs.buttons.ok"]),
                 Some("dialog_runner_dl_fail"),
@@ -1275,7 +1275,7 @@ pub fn download_or_update_extra<R: Runtime>(
         show_dialog_with_callback(
             &app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             dialog_key,
             Some(vec!["dialogs.buttons.ok"]),
             Some("dialog_extra_dl_fail"),

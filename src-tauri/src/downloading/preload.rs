@@ -53,7 +53,7 @@ pub fn run_game_preload<R: Runtime>(
         crate::utils::show_dialog_with_callback(
             &h5,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.manifest_source_mismatch",
             Some(vec!["dialogs.buttons.ok"]),
             None,
@@ -134,7 +134,7 @@ pub fn run_game_preload<R: Runtime>(
                     show_dialog_with_callback(
                         &h5,
                         "warning",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.preload_not_supported",
                         Some(vec!["dialogs.buttons.ok"]),
                         None,
@@ -160,7 +160,7 @@ pub fn run_game_preload<R: Runtime>(
                         show_dialog_with_callback(
                             &h5,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.preload_not_supported",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -253,7 +253,7 @@ pub fn run_game_preload<R: Runtime>(
                                     show_dialog_with_callback(
                                         &h5,
                                         "warning",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.preload_error",
                                         Some(vec!["dialogs.buttons.ok"]),
                                         None,
@@ -273,7 +273,7 @@ pub fn run_game_preload<R: Runtime>(
                             show_dialog_with_callback(
                                 &h5,
                                 "warning",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.preload_insufficient_space",
                                 Some(vec!["dialogs.buttons.ok"]),
                                 None,
@@ -307,7 +307,7 @@ pub fn run_game_preload<R: Runtime>(
                         show_dialog_with_callback(
                             &h5,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.preload_not_supported",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -406,7 +406,7 @@ pub fn run_game_preload<R: Runtime>(
                                     show_dialog_with_callback(
                                         &h5,
                                         "warning",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.preload_error",
                                         Some(vec!["dialogs.buttons.ok"]),
                                         None,
@@ -431,7 +431,7 @@ pub fn run_game_preload<R: Runtime>(
                             show_dialog_with_callback(
                                 &h5,
                                 "warning",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.preload_insufficient_space",
                                 Some(vec!["dialogs.buttons.ok"]),
                                 None,
@@ -458,7 +458,7 @@ pub fn run_game_preload<R: Runtime>(
                     show_dialog_with_callback(
                         &h5,
                         "warning",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.preload_not_supported",
                         Some(vec!["dialogs.buttons.ok"]),
                         None,
@@ -476,7 +476,7 @@ pub fn run_game_preload<R: Runtime>(
                     show_dialog_with_callback(
                         &h5,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.unsupported_predownload_mode",
                         Some(vec!["dialogs.buttons.ok"]),
                         None,

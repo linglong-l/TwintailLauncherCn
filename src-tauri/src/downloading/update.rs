@@ -60,7 +60,7 @@ pub fn run_game_update<R: Runtime>(
         crate::utils::show_dialog_with_callback(
             &h5,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.manifest_source_mismatch",
             Some(vec!["dialogs.buttons.ok"]),
             None,
@@ -460,7 +460,7 @@ pub fn run_game_update<R: Runtime>(
                                 show_dialog_with_callback(
                                     &h5,
                                     "warning",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.game_update_error",
                                     Some(vec!["dialogs.buttons.ok"]),
                                     None,
@@ -481,7 +481,7 @@ pub fn run_game_update<R: Runtime>(
                             show_dialog_with_callback(
                                 &h5,
                                 "warning",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.game_update_error",
                                 Some(vec!["dialogs.buttons.ok"]),
                                 None,
@@ -634,7 +634,7 @@ pub fn run_game_update<R: Runtime>(
                                         show_dialog_with_callback(
                                             &h5,
                                             "warning",
-                                            "TwintailLauncher",
+                                            crate::utils::APP_NAME,
                                             "dialogs.game_update_error",
                                             Some(vec!["dialogs.buttons.ok"]),
                                             None,
@@ -655,7 +655,7 @@ pub fn run_game_update<R: Runtime>(
                                     show_dialog_with_callback(
                                         &h5,
                                         "warning",
-                                        "TwintailLauncher",
+                                        crate::utils::APP_NAME,
                                         "dialogs.game_update_error",
                                         Some(vec!["dialogs.buttons.ok"]),
                                         None,
@@ -825,7 +825,7 @@ pub fn run_game_update<R: Runtime>(
                             show_dialog_with_callback(
                                 &h5,
                                 "warning",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.game_update_error",
                                 Some(vec!["dialogs.buttons.ok"]),
                                 None,
@@ -982,7 +982,7 @@ pub fn run_game_update<R: Runtime>(
                                 show_dialog_with_callback(
                                     &h5,
                                     "warning",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.game_update_error",
                                     Some(vec!["dialogs.buttons.ok"]),
                                     None,
@@ -1002,7 +1002,7 @@ pub fn run_game_update<R: Runtime>(
                         show_dialog_with_callback(
                             &h5,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.update_insufficient_space",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -1118,7 +1118,7 @@ pub fn run_game_update<R: Runtime>(
                                 show_dialog_with_callback(
                                     &h5,
                                     "warning",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.game_update_error",
                                     Some(vec!["dialogs.buttons.ok"]),
                                     None,
@@ -1142,7 +1142,7 @@ pub fn run_game_update<R: Runtime>(
                         show_dialog_with_callback(
                             &h5,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.update_no_path",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -1317,7 +1317,7 @@ pub fn run_game_update<R: Runtime>(
                                 show_dialog_with_callback(
                                     &h5,
                                     "warning",
-                                    "TwintailLauncher",
+                                    crate::utils::APP_NAME,
                                     "dialogs.game_update_error",
                                     Some(vec!["dialogs.buttons.ok"]),
                                     None,
@@ -1337,7 +1337,7 @@ pub fn run_game_update<R: Runtime>(
                         show_dialog_with_callback(
                             &h5,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.update_insufficient_space",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -1364,7 +1364,7 @@ pub fn run_game_update<R: Runtime>(
                 show_dialog_with_callback(
                     &h5,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.unsupported_update_mode",
                     Some(vec!["dialogs.buttons.ok"]),
                     None,

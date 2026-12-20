@@ -29,7 +29,7 @@ pub fn register_download_handler<R: Runtime>(app: &AppHandle<R>) {
                 show_dialog_with_callback(
                     &a,
                     "warning",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.game_already_queued",
                     None,
                     None,
@@ -78,7 +78,7 @@ pub fn run_game_download<R: Runtime>(
         crate::utils::show_dialog_with_callback(
             &h4,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.manifest_source_mismatch",
             Some(vec!["dialogs.buttons.ok"]),
             None,
@@ -284,7 +284,7 @@ pub fn run_game_download<R: Runtime>(
                         show_dialog_with_callback(
                             &h4,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.game_download_error",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -440,7 +440,7 @@ pub fn run_game_download<R: Runtime>(
                         show_dialog_with_callback(
                             &h4,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.game_download_error",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -614,7 +614,7 @@ pub fn run_game_download<R: Runtime>(
                         show_dialog_with_callback(
                             &h4,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.game_download_error",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -773,7 +773,7 @@ pub fn run_game_download<R: Runtime>(
                             show_dialog_with_callback(
                                 &h4,
                                 "warning",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.game_download_error",
                                 Some(vec!["dialogs.buttons.ok"]),
                                 None,
@@ -794,7 +794,7 @@ pub fn run_game_download<R: Runtime>(
                         show_dialog_with_callback(
                             &h4,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.game_download_error",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -818,7 +818,7 @@ pub fn run_game_download<R: Runtime>(
                 show_dialog_with_callback(
                     &h4,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.unsupported_download_mode",
                     Some(vec!["dialogs.buttons.ok"]),
                     None,

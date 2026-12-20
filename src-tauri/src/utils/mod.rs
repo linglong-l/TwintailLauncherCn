@@ -27,6 +27,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::{fs, io};
 use tauri::{AppHandle, Emitter, Listener, Manager, Runtime};
 
+/// User-visible application name for this fork. Technical identifiers (package
+/// name, binary, data directory, Flatpak ID) stay unchanged for compatibility.
+pub const APP_NAME: &str = "TTL_Linglong-l";
+
 /// Resolves the bundled resources directory for both packaged and locally-run builds.
 /// Tauri's `resource_dir()` points at the install root for packaged builds, but at
 /// `<target>/<profile>` for local release binaries; Cargo copies resources into
@@ -895,8 +899,8 @@ pub fn prevent_system_idle(is_idle: bool) -> Option<keepawake::KeepAwake> {
         .display(false)
         .sleep(false)
         .idle(is_idle)
-        .reason("TwintailLauncher requested action")
-        .app_name("TwintailLauncher")
+        .reason(crate::utils::APP_NAME)
+        .app_name(crate::utils::APP_NAME)
         .app_reverse_domain("io.github.linglong_l.TwintailLauncherCn")
         .create()
         .ok()

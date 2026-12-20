@@ -1,9 +1,9 @@
 [Desktop Entry]
 Categories=Game;
-Comment=Launch mainland China anime games
+Comment=Fork launcher for mainland China games
 Exec=twintaillauncher-cn
 Icon=io.github.linglong_l.TwintailLauncherCn
-Name=TwintailLauncher CN
+Name=TTL_Linglong-l
 Terminal=false
 Type=Application
 Keywords=genshin;impact;honkai;star;rail;zenless;zone;zero;wuthering;waves;hsr;zzz;hi3;

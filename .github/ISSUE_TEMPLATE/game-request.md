@@ -5,7 +5,6 @@ title: "[Game request] "
 labels: Game request
 assignees: TukanDev
 type: Game Request
-
 ---
 
 **Name**

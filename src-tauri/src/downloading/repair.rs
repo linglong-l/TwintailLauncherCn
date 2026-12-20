@@ -24,7 +24,7 @@ pub fn register_repair_handler<R: Runtime>(app: &AppHandle<R>) {
                 show_dialog_with_callback(
                     &a,
                     "warning",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.game_already_queued_repair",
                     Some(vec!["dialogs.buttons.ok"]),
                     None,
@@ -71,7 +71,7 @@ pub fn run_game_repair<R: Runtime>(
         crate::utils::show_dialog_with_callback(
             &h5,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.manifest_source_mismatch",
             Some(vec!["dialogs.buttons.ok"]),
             None,
@@ -258,7 +258,7 @@ pub fn run_game_repair<R: Runtime>(
                     show_dialog_with_callback(
                         &h5,
                         "warning",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.game_repair_error",
                         Some(vec!["dialogs.buttons.ok"]),
                         None,
@@ -414,7 +414,7 @@ pub fn run_game_repair<R: Runtime>(
                     show_dialog_with_callback(
                         &h5,
                         "warning",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.game_repair_error",
                         Some(vec!["dialogs.buttons.ok"]),
                         None,
@@ -601,7 +601,7 @@ pub fn run_game_repair<R: Runtime>(
                     show_dialog_with_callback(
                         &h5,
                         "warning",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.game_repair_error",
                         Some(vec!["dialogs.buttons.ok"]),
                         None,
@@ -757,7 +757,7 @@ pub fn run_game_repair<R: Runtime>(
                         show_dialog_with_callback(
                             &h5,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.game_repair_error",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -778,7 +778,7 @@ pub fn run_game_repair<R: Runtime>(
                     show_dialog_with_callback(
                         &h5,
                         "warning",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.game_repair_error",
                         Some(vec!["dialogs.buttons.ok"]),
                         None,
@@ -802,7 +802,7 @@ pub fn run_game_repair<R: Runtime>(
             show_dialog_with_callback(
                 &h5,
                 "error",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.unsupported_repair_mode",
                 Some(vec!["dialogs.buttons.ok"]),
                 None,

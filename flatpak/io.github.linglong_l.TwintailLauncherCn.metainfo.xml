@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>io.github.linglong_l.TwintailLauncherCn</id>
-  <name>TwintailLauncher CN</name>
-  <summary>Launch mainland China anime games</summary>
+  <name>TTL_Linglong-l</name>
+  <summary>Fork launcher for mainland China games</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <description>
-    <p>TwintailLauncher CN is a fork of TwintailLauncher focused on launching mainland China versions of HoYo games with automatic patching and Proton integration.</p>
+    <p>TTL_Linglong-l is a fork of TwintailLauncher focused on launching mainland China
+      versions of HoYo games with automatic patching, Proton integration and optional
+      GitHub mirror prompts.</p>
   </description>
   <launchable type="desktop-id">io.github.linglong_l.TwintailLauncherCn.desktop</launchable>
   <url type="homepage">https://github.com/linglong-l/TwintailLauncherCn</url>
@@ -18,5 +20,5 @@
     <control>keyboard</control>
     <control>gamepad</control>
   </recommends>
-  <content_rating type="oars-1.1"/>
+  <content_rating type="oars-1.1" />
 </component>

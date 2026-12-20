@@ -69,7 +69,7 @@ pub fn launch<R: Runtime>(
         show_dialog_with_callback(
             app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.launch_cmd_failed",
             Some(vec!["dialogs.buttons.i_understand"]),
             None,
@@ -181,7 +181,7 @@ pub fn launch<R: Runtime>(
             show_dialog_with_callback(
                 app,
                 "error",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.package_update_error",
                 Some(vec!["dialogs.buttons.ok"]),
                 None,
@@ -203,7 +203,7 @@ pub fn launch<R: Runtime>(
         show_dialog_with_callback(
             app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.launch_steamrt_broken",
             Some(vec!["dialogs.buttons.i_understand"]),
             None,
@@ -235,7 +235,7 @@ pub fn launch<R: Runtime>(
         show_dialog_with_callback(
             app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.launch_cmd_failed",
             Some(vec!["dialogs.buttons.i_understand"]),
             None,
@@ -262,7 +262,7 @@ pub fn launch<R: Runtime>(
         show_dialog_with_callback(
             app,
             "warning",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.launch_runner_unsupported",
             Some(vec!["dialogs.buttons.i_understand"]),
             None,
@@ -291,7 +291,7 @@ pub fn launch<R: Runtime>(
         show_dialog_with_callback(
             app,
             "warning",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.launch_runner_version_required",
             Some(vec!["dialogs.buttons.i_understand"]),
             None,
@@ -319,7 +319,7 @@ pub fn launch<R: Runtime>(
             show_dialog_with_callback(
                 app,
                 "warning",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.prefix_reinit_failed",
                 Some(vec!["dialogs.buttons.i_understand"]),
                 None,
@@ -415,7 +415,7 @@ pub fn launch<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.prelaunch_cmd_failed",
                             None,
                             None,
@@ -430,7 +430,7 @@ pub fn launch<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.prelaunch_cmd_incorrect",
                         None,
                         None,
@@ -446,7 +446,7 @@ pub fn launch<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.prelaunch_cmd_critical",
                     None,
                     None,
@@ -550,7 +550,7 @@ pub fn launch<R: Runtime>(
             show_dialog_with_callback(
                 app,
                 "warning",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.gamescope_not_found",
                 Some(vec!["dialogs.buttons.i_understand"]),
                 None,
@@ -571,7 +571,7 @@ pub fn launch<R: Runtime>(
             show_dialog_with_callback(
                 app,
                 "warning",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.gamemode_not_found",
                 Some(vec!["dialogs.buttons.i_understand"]),
                 None,
@@ -769,7 +769,7 @@ pub fn launch<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.launch_cmd_failed",
                             None,
                             None,
@@ -799,7 +799,7 @@ pub fn launch<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.launch_cmd_incorrect",
                         None,
                         None,
@@ -815,7 +815,7 @@ pub fn launch<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.launch_cmd_critical",
                     None,
                     None,
@@ -1069,7 +1069,7 @@ pub fn launch<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.launch_cmd_failed",
                             None,
                             None,
@@ -1099,7 +1099,7 @@ pub fn launch<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.launch_cmd_incorrect",
                         None,
                         None,
@@ -1115,7 +1115,7 @@ pub fn launch<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.launch_cmd_critical",
                     None,
                     None,
@@ -1224,7 +1224,7 @@ fn load_xxmi<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.xxmi_run_failed",
                                 None,
                                 None,
@@ -1243,7 +1243,7 @@ fn load_xxmi<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.xxmi_run_retry",
                             None,
                             None,
@@ -1259,7 +1259,7 @@ fn load_xxmi<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.xxmi_run_critical",
                         None,
                         None,
@@ -1357,7 +1357,7 @@ fn load_fps_unlock<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.fps_unlock_run_failed",
                                 None,
                                 None,
@@ -1376,7 +1376,7 @@ fn load_fps_unlock<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.fps_unlock_run_retry",
                             None,
                             None,
@@ -1392,7 +1392,7 @@ fn load_fps_unlock<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.fps_unlock_run_critical",
                         None,
                         None,
@@ -1527,7 +1527,7 @@ fn run_winetricks<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "warning",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.winetricks_setup_failed",
                                 Some(vec!["dialogs.buttons.i_understand"]),
                                 None,
@@ -1544,7 +1544,7 @@ fn run_winetricks<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "warning",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.winetricks_setup_retry",
                             Some(vec!["dialogs.buttons.i_understand"]),
                             None,
@@ -1562,7 +1562,7 @@ fn run_winetricks<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "warning",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.winetricks_exec_critical",
                     Some(vec!["dialogs.buttons.i_understand"]),
                     None,
@@ -1600,7 +1600,7 @@ pub fn launch<R: Runtime>(
         show_dialog_with_callback(
             app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.launch_cmd_failed",
             Some(vec!["dialogs.buttons.i_understand"]),
             None,
@@ -1664,7 +1664,7 @@ pub fn launch<R: Runtime>(
             show_dialog_with_callback(
                 app,
                 "error",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.package_update_error",
                 Some(vec!["dialogs.buttons.ok"]),
                 None,
@@ -1698,7 +1698,7 @@ pub fn launch<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.prelaunch_cmd_failed",
                             None,
                             None,
@@ -1717,7 +1717,7 @@ pub fn launch<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.prelaunch_cmd_incorrect",
                         None,
                         None,
@@ -1733,7 +1733,7 @@ pub fn launch<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.prelaunch_cmd_critical",
                     None,
                     None,
@@ -1886,7 +1886,7 @@ pub fn launch<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.launch_run_cmd_failed",
                             None,
                             None,
@@ -1912,7 +1912,7 @@ pub fn launch<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.launch_run_cmd_incorrect",
                         None,
                         None,
@@ -1928,7 +1928,7 @@ pub fn launch<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.launch_cmd_critical",
                     None,
                     None,
@@ -2075,7 +2075,7 @@ pub fn launch<R: Runtime>(
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.launch_cmd_failed",
                             None,
                             None,
@@ -2101,7 +2101,7 @@ pub fn launch<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.launch_cmd_incorrect",
                         None,
                         None,
@@ -2117,7 +2117,7 @@ pub fn launch<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.launch_cmd_critical",
                     None,
                     None,

@@ -45,7 +45,7 @@ pub fn add_repository<R: Runtime>(app: AppHandle<R>, url: String) -> Option<bool
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.repo_clone_failed",
                     Some(vec!["dialogs.buttons.ok"]),
                     None,

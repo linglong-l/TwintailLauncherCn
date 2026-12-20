@@ -147,7 +147,7 @@ pub fn add_install<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "warning",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.install_already_queued",
                                 None,
                                 None,
@@ -380,7 +380,7 @@ pub fn add_install<R: Runtime>(
                 show_dialog_with_callback(
                     &app,
                     "error",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.install_start_failed",
                     None,
                     None,
@@ -499,7 +499,7 @@ pub async fn remove_install<R: Runtime>(
                             show_dialog_with_callback(
                                 &app,
                                 "error",
-                                "TwintailLauncher",
+                                crate::utils::APP_NAME,
                                 "dialogs.install_remove_dir_failed",
                                 None,
                                 None,
@@ -511,7 +511,7 @@ pub async fn remove_install<R: Runtime>(
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.install_remove_dir_failed_generic",
                         None,
                         None,
@@ -741,7 +741,7 @@ pub fn update_install_use_xxmi<R: Runtime>(
             show_dialog_with_callback(
                 &app,
                 "warning",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.gamescope_xxmi_combo_unsupported",
                 None,
                 None,
@@ -1351,7 +1351,7 @@ pub fn update_install_dxvk_version<R: Runtime>(
                         show_dialog_with_callback(
                             &*archandle,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.dxvk_download_failed",
                             Some(vec!["dialogs.buttons.ok"]),
                             None,
@@ -1409,7 +1409,7 @@ pub fn game_launch<R: Runtime>(app: AppHandle<R>, id: String) -> Option<bool> {
         show_dialog_with_callback(
             &app,
             "error",
-            "TwintailLauncher",
+            crate::utils::APP_NAME,
             "dialogs.install_not_found",
             None,
             None,
@@ -1598,7 +1598,7 @@ pub fn add_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortcut_
                 let content = format!(
                     r#"[Desktop Entry]
 Categories=Game;
-Comment=Launch this game using TwintailLauncher
+Comment=Launch this game using TTL_Linglong-l
 Exec={} --install={}
 Icon={}
 Name={}
@@ -1626,7 +1626,7 @@ Type=Application
                     show_dialog_with_callback(
                         &app,
                         "info",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_desktop_created",
                         None,
                         None,
@@ -1640,7 +1640,7 @@ Type=Application
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_desktop_create_failed",
                         None,
                         None,
@@ -1701,7 +1701,7 @@ Type=Application
                         show_dialog_with_callback(
                             &app,
                             "info",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_flatpak_added",
                             None,
                             None,
@@ -1715,7 +1715,7 @@ Type=Application
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_flatpak_failed",
                             None,
                             None,
@@ -1735,7 +1735,7 @@ Type=Application
                         show_dialog_with_callback(
                             &app,
                             "info",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_added",
                             None,
                             None,
@@ -1749,7 +1749,7 @@ Type=Application
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_failed",
                             None,
                             None,
@@ -1798,7 +1798,7 @@ Type=Application
                     show_dialog_with_callback(
                         &app,
                         "info",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_desktop_created_windows",
                         None,
                         None,
@@ -1809,7 +1809,7 @@ Type=Application
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_create_failed_windows",
                         None,
                         None,
@@ -1821,7 +1821,7 @@ Type=Application
                 show_dialog_with_callback(
                     &app,
                     "warning",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.shortcut_steam_not_supported_windows",
                     None,
                     None,
@@ -1861,7 +1861,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                     show_dialog_with_callback(
                         &app,
                         "info",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_desktop_deleted",
                         None,
                         None,
@@ -1878,7 +1878,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                     show_dialog_with_callback(
                         &app,
                         "error",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_desktop_not_exists",
                         None,
                         None,
@@ -1907,7 +1907,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                         show_dialog_with_callback(
                             &app,
                             "info",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_flatpak_removed",
                             None,
                             None,
@@ -1926,7 +1926,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_flatpak_remove_failed",
                             None,
                             None,
@@ -1946,7 +1946,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                         show_dialog_with_callback(
                             &app,
                             "info",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_removed",
                             None,
                             None,
@@ -1965,7 +1965,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                         show_dialog_with_callback(
                             &app,
                             "error",
-                            "TwintailLauncher",
+                            crate::utils::APP_NAME,
                             "dialogs.shortcut_steam_remove_failed",
                             None,
                             None,
@@ -1999,7 +1999,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                     show_dialog_with_callback(
                         &app,
                         "info",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_desktop_deleted_windows",
                         None,
                         None,
@@ -2013,7 +2013,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                     show_dialog_with_callback(
                         &app,
                         "warning",
-                        "TwintailLauncher",
+                        crate::utils::APP_NAME,
                         "dialogs.shortcut_desktop_not_exists_generic",
                         None,
                         None,
@@ -2025,7 +2025,7 @@ pub fn remove_shortcut<R: Runtime>(app: AppHandle<R>, install_id: String, shortc
                 show_dialog_with_callback(
                     &app,
                     "warning",
-                    "TwintailLauncher",
+                    crate::utils::APP_NAME,
                     "dialogs.shortcut_steam_not_supported_windows",
                     None,
                     None,
@@ -2202,7 +2202,7 @@ pub fn update_install_use_gamescope<R: Runtime>(
             show_dialog_with_callback(
                 &app,
                 "warning",
-                "TwintailLauncher",
+                crate::utils::APP_NAME,
                 "dialogs.gamescope_xxmi_combo_unsupported",
                 None,
                 None,

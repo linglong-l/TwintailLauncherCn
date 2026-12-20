@@ -152,7 +152,7 @@ pub fn confirm_mirror<R: Runtime>(app: &AppHandle<R>, target: &str) -> MirrorCho
     crate::utils::show_dialog_with_callback(
         app,
         "confirm",
-        "TwintailLauncher",
+        crate::utils::APP_NAME,
         "dialogs.mirror_confirm",
         Some(vec![
             "dialogs.buttons.cancel",
@@ -268,11 +268,12 @@ mod tests {
 
     #[test]
     fn session_choice_is_memoized_for_same_prefix_and_invalidated_by_prefix_change() {
-        let _guard = SESSION_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = SESSION_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         reset_session_choice();
-        remember_choice("https://mirror-a.example/https://github.com", MirrorChoice::Mirror);
+        remember_choice(
+            "https://mirror-a.example/https://github.com",
+            MirrorChoice::Mirror,
+        );
         assert_eq!(
             cached_choice("https://mirror-a.example/https://github.com"),
             Some(MirrorChoice::Mirror)
@@ -290,13 +291,20 @@ mod tests {
 
     #[test]
     fn cancel_remembers_direct_for_following_operations() {
-        let _guard = SESSION_TEST_LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _guard = SESSION_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         reset_session_choice();
-        assert_eq!(choice_to_remember(MirrorChoice::Cancel), MirrorChoice::Direct);
-        assert_eq!(choice_to_remember(MirrorChoice::Mirror), MirrorChoice::Mirror);
-        assert_eq!(choice_to_remember(MirrorChoice::Direct), MirrorChoice::Direct);
+        assert_eq!(
+            choice_to_remember(MirrorChoice::Cancel),
+            MirrorChoice::Direct
+        );
+        assert_eq!(
+            choice_to_remember(MirrorChoice::Mirror),
+            MirrorChoice::Mirror
+        );
+        assert_eq!(
+            choice_to_remember(MirrorChoice::Direct),
+            MirrorChoice::Direct
+        );
     }
 
     #[test]
