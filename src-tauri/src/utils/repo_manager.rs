@@ -38,19 +38,29 @@ fn manifest_branch() -> &'static str {
 pub const CN_MANIFESTS_GITHUB_ID: &str = "local/game-manifests-cn";
 pub const CN_MANIFESTS_BRANCH: &str = "cn";
 
-/// 运行时解析：优先环境变量 TTL_CN_MANIFESTS_PATH，其次 $HOME/GitProjects/game-manifests-cn；含 repository.json 才可用。
+/// 运行时解析：优先环境变量 TTL_CN_MANIFESTS_PATH，其次
+/// `$HOME/.local/twintaillauncher-cn/game-manifests-cn`；含 repository.json 才可用。
 pub fn cn_manifests_path() -> Option<PathBuf> {
-    let raw = std::env::var("TTL_CN_MANIFESTS_PATH").ok().or_else(|| {
-        std::env::var("HOME")
-            .ok()
-            .map(|h| format!("{h}/GitProjects/game-manifests-cn"))
-    })?;
-    let pb = PathBuf::from(raw);
-    if pb.join("repository.json").exists() {
-        Some(pb)
+    let raw = std::env::var_os("TTL_CN_MANIFESTS_PATH")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(default_cn_manifests_path)?;
+    if raw.join("repository.json").exists() {
+        Some(raw)
     } else {
         None
     }
+}
+
+fn default_cn_manifests_path() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
+    Some(default_cn_manifests_path_from(PathBuf::from(home)))
+}
+
+fn default_cn_manifests_path_from(home: PathBuf) -> PathBuf {
+    home.join(".local")
+        .join("twintaillauncher-cn")
+        .join("game-manifests-cn")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1016,4 +1026,19 @@ pub struct ManifestLoaders {
 enum ManifestData {
     Game(GameManifest),
     Runner(RunnerManifest),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::default_cn_manifests_path_from;
+    use std::path::PathBuf;
+
+    #[test]
+    fn default_cn_manifests_path_is_under_user_data() {
+        let home = PathBuf::from("/home/tester");
+        assert_eq!(
+            default_cn_manifests_path_from(home.clone()),
+            home.join(".local/twintaillauncher-cn/game-manifests-cn")
+        );
+    }
 }

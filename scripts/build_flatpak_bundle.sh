@@ -133,7 +133,7 @@ flatpak build-finish "$BUILD_DIR" \
     --allow=devel \
     --allow=multiarch \
     --allow=per-app-dev-shm \
-    --filesystem=~/GitProjects/game-manifests-cn:ro \
+    --filesystem=~/.local/twintaillauncher-cn/game-manifests-cn:ro \
     --filesystem=/media \
     --filesystem=/run/media \
     --filesystem=/mnt \
