@@ -188,7 +188,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - `Cargo.toml` 包名与 `tauri.conf.json` 的 `productName` 均为 `twintaillauncher-cn`（lib 名保持 `twintaillauncher_lib`）：Cargo 包名决定二进制名与运行时 `resource_dir()`（`../lib/twintaillauncher-cn`），`productName` 决定 deb/rpm 资源目录（`/usr/lib/twintaillauncher-cn`）、desktop 文件名与产物名，两者必须保持一致。
 - deb 将 `twintaillauncher-cn.desktop` 安装到 `/usr/share/applications/`；rpm 通过 `desktopTemplate` 使用同一文件；产物为 `twintaillauncher-cn_<version>_amd64.deb` 与 `twintaillauncher-cn-<version>-1.x86_64.rpm`，二进制位于 `/usr/bin/twintaillauncher-cn`，图标名为 `twintaillauncher-cn.png`，资源位于 `/usr/lib/twintaillauncher-cn/resources/`。
 - `identifier` 保持 `twintaillauncher`，默认数据目录与日志文件名不迁移。
-- 构建环境兼容性：`pnpm run build:linux` 使用宿主工具链；在 Fedora 45（glibc 2.44）直接构建会要求 `GLIBC_2.44`。发布用 deb/rpm 在 Debian 12（glibc 2.36）容器中构建，产物二进制最高要求 `GLIBC_2.34`。
+- 构建环境兼容性：上游 Linux 发布在 `ubuntu-22.04` / `ubuntu-22.04-arm`（glibc 2.35）上构建，本 fork 以 Ubuntu 22.04 LTS（glibc 2.35）作为发布基线。`pnpm run build:linux` 使用宿主工具链；在 Fedora 45（glibc 2.44）直接构建会要求 `GLIBC_2.44`。发布用 deb/rpm 在 Ubuntu 22.04 LTS 容器中构建，产物二进制最高要求 `GLIBC_2.34`（不高于 Ubuntu 22.04 LTS 的 glibc 2.35）。
 - 资源通过 `tauri.conf.json` 的 `bundle.resources` 打包，运行时应通过 `utils::resources_dir()` 查找。
 
 ### Flatpak bundle
@@ -199,8 +199,9 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
   - 复用已构建的 release 二进制与资源，若缺失会尝试 `pnpm tauri build --no-bundle`；
   - 生成 `dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak`；
   - 临时 OSTree 仓库在结束后删除，**不创建或发布 Flatpak 仓库**。
-  - 注意：该脚本打包的是指定 target 下已构建的二进制，要求其 glibc 不高于运行时的 glibc。当前 Fedora 45 宿主 glibc 2.44 直接构建的二进制在 `org.gnome.Platform//50` 内会报 `GLIBC_2.44 not found`；发布 bundle 使用 Debian 12 容器（`TARGET_TRIPLE=bookworm-x86_64`，二进制最高要求 `GLIBC_2.34`）构建，也可改用 Flatpak SDK / `flatpak-builder` 按 manifest 在沙箱内编译。
-  - Tauri 托盘后端运行时通过 `dlopen` 加载 `libayatana-appindicator3.so.1`，但 GNOME 运行时不含该库及 dbusmenu 依赖。脚本会从 `/usr/lib/<arch>-linux-gnu` 等路径（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）将 `libayatana-appindicator3.so.1`、`libayatana-indicator3.so.7`、`libayatana-ido3-0.4.so.0`、`libdbusmenu-gtk3.so.4`、`libdbusmenu-glib.so.4` 打入 `/app/lib`；manifest 中对应 `appindicator-libs` 模块使用 Debian bookworm 的 deb 包。
+  - 注意：该脚本打包的是指定 target 下已构建的二进制，要求其 glibc 不高于运行时的 glibc。当前 Fedora 45 宿主 glibc 2.44 直接构建的二进制在 `org.gnome.Platform//50` 内会报 `GLIBC_2.44 not found`；发布 bundle 使用 Ubuntu 22.04 LTS 容器（构建环境 glibc 2.35，二进制最高要求 `GLIBC_2.34`）构建，也可改用 Flatpak SDK / `flatpak-builder` 按 manifest 在沙箱内编译。
+  - Tauri 托盘后端运行时通过 `dlopen` 加载 `libayatana-appindicator3.so.1`，但 GNOME 运行时不含该库及 dbusmenu 依赖。脚本会从 `/usr/lib/<arch>-linux-gnu` 等路径（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）将 `libayatana-appindicator3.so.1`、`libayatana-indicator3.so.7`、`libayatana-ido3-0.4.so.0`、`libdbusmenu-gtk3.so.4`、`libdbusmenu-glib.so.4` 打入 `/app/lib`；manifest 中对应 `appindicator-libs` 模块使用 Debian bookworm 的 deb 包。发布构建应把 `FLATPAK_APPINDICATOR_LIBS_DIR` 指向从 Debian bookworm 提取的库目录（最高要求 `GLIBC_2.29`），避免从 Fedora 宿主带入高版本 glibc 依赖。
+  - 脚本在打包前会扫描包内全部 ELF 的 `GLIBC_*` 符号版本；若最高要求超过 `GLIBC_MAX`（默认 `2.35`，即 Ubuntu 22.04 LTS 基线）则直接失败。不要通过提高 `GLIBC_MAX` 绕过发布基线检查。
 - Flatpak 内二进制为 `/app/bin/twintaillauncher-cn`，资源位于 `/app/lib/twintaillauncher-cn/resources/`，`--command` 为 `twintaillauncher-cn`；desktop 的 `Icon` 仍按应用 ID `io.github.linglong_l.TwintailLauncherCn` 命名。
 - `flatpak/io.github.linglong_l.TwintailLauncherCn.yml` 是供有 SDK 环境时从源码构建的 manifest；源码 URL 固定为 `https://github.com/linglong-l/TwintailLauncherCn.git` 的 `cn-linglongl` 分支。
 - 沙箱权限包含 `--device=all`、网络、音频、`/media`、`/mnt`、Steam 目录、MangoHud、Gamescope 与 `~/.local/twintaillauncher-cn/game-manifests-cn:ro` 等；不是面向 Flathub 的强沙箱配置，也不提交 Flathub。
@@ -218,6 +219,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 - 标签格式：`ttl-v<version>`（如 `ttl-v2.5.5-cn.2`），标签指向 `cn-linglongl` 上要发布的提交；
 - 附件：`twintaillauncher-cn_<version>_amd64.deb`、`twintaillauncher-cn-<version>-1.x86_64.rpm`、`dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak`；
+- 发布包须在 Ubuntu 22.04 LTS（glibc 2.35）容器中构建，并确认包内所有 ELF 的最高 `GLIBC_*` 符号要求不高于 `GLIBC_2.35`；Flatpak bundle 的 `scripts/build_flatpak_bundle.sh` 会自动执行该基线检查（默认 `GLIBC_MAX=2.35`）；
 - 当前仅构建 amd64；`stable-src` AUR 包依赖 GitHub 自动生成的标签源码压缩包，`ttl-bin` 依赖上述 Release 附件；
 - 自动发版工作流保持禁用，Release 由维护者手动创建。
 
@@ -253,8 +255,8 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 | `cargo test --manifest-path src-tauri/Cargo.toml` | 22 passed / 0 failed                                                                                                             |
 | `pnpm test:frontend`                              | 6 passed / 0 failed                                                                                                              |
 | `pnpm run build`                                  | 通过（仍有既有 chunk 体积与动态导入提示）                                                                                        |
-| `pnpm run build:linux`                            | Debian 12 容器中已通过，产出 `twintaillauncher-cn_2.5.5-cn.2_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.2-1.x86_64.rpm`（二进制最高要求 `GLIBC_2.34`） |
-| `pnpm run build:flatpak`                          | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.2_x86_64.flatpak`（复用 Debian 12 容器产物并打包 indicator/dbusmenu 库；导入、动态库解析与 12 秒启动冒烟通过） |
+| `pnpm run build:linux`                            | Ubuntu 22.04 LTS 容器（glibc 2.35）中已通过，产出 `twintaillauncher-cn_2.5.5-cn.2_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.2-1.x86_64.rpm`；包内全部 ELF 最高要求 `GLIBC_2.34`（≤ Ubuntu 22.04 的 2.35） |
+| `pnpm run build:flatpak`                          | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.2_x86_64.flatpak`（复用 Ubuntu 22.04 容器产物并打包 Debian bookworm indicator/dbusmenu 库；脚本基线检查通过，全部 ELF 最高要求 `GLIBC_2.34`；导入、动态库解析与 12 秒启动冒烟通过） |
 | AUR PKGBUILD 本地生成                             | 已通过（`LOCAL_DEB_DIR` + `SKIP_GIT_FETCH`，包名 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git`） |
 | 工作流 YAML 语法                                  | 新增 `sync-upstream.yml` 已在 GitHub 实测同步成功                                                                                |
 

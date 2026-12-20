@@ -20,6 +20,13 @@ BRANCH="${FLATPAK_BRANCH:-stable}"
 RUNTIME="${FLATPAK_RUNTIME:-org.gnome.Platform//50}"
 OUT_DIR="${OUT_DIR:-$ROOT/dist-packages}"
 OUT_FILE="$OUT_DIR/twintaillauncher-cn_${VERSION}_${FLATPAK_ARCH}.flatpak"
+# Upstream builds Linux releases on ubuntu-22.04 (glibc 2.35). Keep every ELF
+# shipped in the bundle at or below that baseline.
+GLIBC_MAX="${GLIBC_MAX:-2.35}"
+if [[ ! "$GLIBC_MAX" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+    echo "error: invalid GLIBC_MAX '$GLIBC_MAX' (expected e.g. 2.35)" >&2
+    exit 1
+fi
 
 if ! command -v flatpak >/dev/null 2>&1; then
     echo "error: flatpak CLI is required to build a Flatpak bundle" >&2
@@ -122,6 +129,40 @@ install -Dm644 "$ROOT/src-tauri/icons/32x32.png" "$BUILD_DIR/files/share/icons/h
 install -Dm644 "$ROOT/src-tauri/icons/128x128.png" "$BUILD_DIR/files/share/icons/hicolor/128x128/apps/$APP_ID.png"
 install -Dm644 "$ROOT/src-tauri/icons/128x128@2x.png" "$BUILD_DIR/files/share/icons/hicolor/256x256@2/apps/$APP_ID.png"
 install -Dm644 "$ROOT/LICENSE" "$BUILD_DIR/files/share/licenses/$APP_ID/LICENSE"
+
+is_elf() {
+    [ "$(od -An -tx1 -N4 -- "$1" 2>/dev/null | tr -d ' \n')" = "7f454c46" ]
+}
+
+max_glibc_symbol() {
+    readelf --wide --version-info "$1" 2>/dev/null \
+        | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' \
+        | sed 's/^GLIBC_//' \
+        | sort -Vu \
+        | tail -n1 || true
+}
+
+check_glibc_baseline() {
+    local file="$1" max
+    is_elf "$file" || return 0
+    if ! command -v readelf >/dev/null 2>&1; then
+        echo "error: readelf (binutils) is required to verify the GLIBC baseline" >&2
+        exit 1
+    fi
+    max="$(max_glibc_symbol "$file")"
+    [ -n "$max" ] || return 0
+    if [ "$(printf '%s\n%s\n' "$GLIBC_MAX" "$max" | sort -V | tail -n1)" != "$GLIBC_MAX" ]; then
+        echo "error: ${file#"$BUILD_DIR/files/"} requires GLIBC_$max, exceeds baseline GLIBC_$GLIBC_MAX (Ubuntu 22.04 LTS)" >&2
+        echo "hint: use libraries built against an older glibc, e.g. extracted Debian bookworm appindicator libs via FLATPAK_APPINDICATOR_LIBS_DIR" >&2
+        return 1
+    fi
+    echo "GLIBC baseline ok: ${file#"$BUILD_DIR/files/"} (max GLIBC_$max <= $GLIBC_MAX)"
+}
+
+echo "Checking GLIBC baseline (max GLIBC_$GLIBC_MAX)..."
+while IFS= read -r -d '' elf; do
+    check_glibc_baseline "$elf" || exit 1
+done < <(find "$BUILD_DIR/files" -type f -print0 | sort -z)
 
 flatpak build-finish "$BUILD_DIR" \
     --command=twintaillauncher-cn \

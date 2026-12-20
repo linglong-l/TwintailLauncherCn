@@ -29,7 +29,7 @@
 - Linux 下国服原神 7.3.0：启动、文件校验优先更新、Direct3D 11 初始化正常。
 - Linux 下星铁国服 4.7.0：以 Proton 启动正常，`Player.log` 记录 Unity/Direct3D 11 与国服版本号。
 - 自动门禁：`cargo test` 22 项通过；`pnpm test:frontend` 6 项通过；`pnpm run build` 通过。
-- Linux 构建：已在 Debian 12（glibc 2.36）容器中重建 `deb`、`rpm`（二进制最高要求 `GLIBC_2.34`）；Flatpak `.flatpak` 单文件 bundle 已重建并在 `org.gnome.Platform//50` 内通过启动冒烟；AUR PKGBUILD 可在本地生成（尚未提交到 AUR）。
+- Linux 构建：已在 Ubuntu 22.04 LTS（glibc 2.35，与上游 `ubuntu-22.04` 构建基线一致）容器中重建 `deb`、`rpm`；包内所有 ELF 的最高 glibc 符号要求为 `GLIBC_2.34`，不高于 Ubuntu 22.04 LTS 的 glibc 2.35。Flatpak `.flatpak` 单文件 bundle 已重建并在 `org.gnome.Platform//50` 内通过启动冒烟，包内全部 ELF（含 indicator/dbusmenu 运行库）最高要求 `GLIBC_2.34`；AUR PKGBUILD 可在本地生成（尚未提交到 AUR）。
 - 镜像流程：镜像前缀设置、下载前询问、镜像失败回退直连、取消下载、失败原因查看已实现；Runner 镜像下载与大文件下载已实测。
 - 国服/国际服双清单加载与左下角区域切换已实现。
 
@@ -126,7 +126,7 @@ pnpm run generate:aur        # 生成 ttl-bin / ttl-stable-src / ttl-git 的 PKG
 注意事项：
 
 - 构建 Linux 分发包可使用 `pnpm run build:linux`。**不要直接用 `cargo build --release` 覆盖 release 二进制**：Tauri 未启用 `custom-protocol` feature 时窗口会加载开发地址并出现空白页。
-- Flatpak bundle 构建需要本机已有 `flatpak` 与 `org.gnome.Platform//50` 运行时；脚本直接复用已构建的 Tauri 二进制与资源，并从本机（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）补入 indicator/dbusmenu 运行库，不创建或发布 Flatpak 仓库。若宿主 glibc 高于运行时（例如 Fedora 45 的 glibc 2.44 对 GNOME 50 运行时的 2.42），需先在较旧 glibc 环境（如 Debian 12 容器）构建二进制，否则 Flatpak 内会报 `GLIBC_*` 缺失；本发布产物由 Debian 12 容器构建。
+- Flatpak bundle 构建需要本机已有 `flatpak` 与 `org.gnome.Platform//50` 运行时；脚本直接复用已构建的 Tauri 二进制与资源，并从本机（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）补入 indicator/dbusmenu 运行库，不创建或发布 Flatpak 仓库。脚本会检查包内所有 ELF 的 GLIBC 符号版本，超过 `GLIBC_MAX`（默认 `2.35`，即 Ubuntu 22.04 LTS 基线）会直接失败。若宿主 glibc 高于运行时（例如 Fedora 45 的 glibc 2.44 对 GNOME 50 运行时的 2.42），需先在较旧 glibc 环境（如 Ubuntu 22.04 容器）构建二进制；本发布产物由 Ubuntu 22.04 容器构建，运行库取自 Debian bookworm（最高要求 `GLIBC_2.29`）。
 - `generate:aur` 的 `ttl-bin` 校验和默认从 GitHub Releases 下载对应版本的 `.deb`（标签 `ttl-v<version>`）；Release 未提供 arm64 附件时其校验和会标记为 `SKIP`，不影响 x86_64 生成。若想直接使用本地构建的 deb，可执行：
 
 ```shell
