@@ -1,6 +1,6 @@
 [package]
 name = "twintaillauncher-cn"
-version = "2.5.5-cn.1"
+version = "2.5.5-cn.2"
 description = "A multi-platform launcher for your anime games"
 authors = ["TwintailTeam"]
 edition = "2024"

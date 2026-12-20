@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Usage: generate_linux_pkgs.sh [version] [type]
-#   version — Release tag (e.g. ttl-v2.5.5-cn.1); defaults to package.json version
+#   version — Release tag (e.g. ttl-v2.5.5-cn.2); defaults to package.json version
 #   type    — aur (default)
 #
 # Generates PKGBUILDs for AUR-compatible local packages:

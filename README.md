@@ -4,7 +4,7 @@
 
 - 当前默认分支：`cn-linglongl`
 - 软件名称：`TTL_Linglong-l`（fork 显示名，用于区分上游 `TwintailLauncher`）
-- 版本：`2.5.5-cn.1`
+- 版本：`2.5.5-cn.2`
 - 当前已接入并实测的国服游戏：`原神（国服）`、`崩坏：星穹铁道（国服）`
 - 开源协议：GPL-3.0（与上游一致）
 
@@ -28,7 +28,7 @@
 
 - Linux 下国服原神 7.3.0：启动、文件校验优先更新、Direct3D 11 初始化正常。
 - Linux 下星铁国服 4.7.0：以 Proton 启动正常，`Player.log` 记录 Unity/Direct3D 11 与国服版本号。
-- 自动门禁：`cargo test` 21 项通过；`pnpm test:frontend` 6 项通过；`pnpm run build` 通过。
+- 自动门禁：`cargo test` 22 项通过；`pnpm test:frontend` 6 项通过；`pnpm run build` 通过。
 - Linux 构建：已在 Debian 12（glibc 2.36）容器中重建 `deb`、`rpm`（二进制最高要求 `GLIBC_2.34`）；Flatpak `.flatpak` 单文件 bundle 已重建并在 `org.gnome.Platform//50` 内通过启动冒烟；AUR PKGBUILD 可在本地生成（尚未提交到 AUR）。
 - 镜像流程：镜像前缀设置、下载前询问、镜像失败回退直连、取消下载、失败原因查看已实现；Runner 镜像下载与大文件下载已实测。
 - 国服/国际服双清单加载与左下角区域切换已实现。
@@ -42,7 +42,7 @@
 - 旧版本数据库迁移到新表结构尚未在真实旧库上完整验证。
 - Runner 下载的“直连 / 关闭取消 / 超时回退直连”等分支仅做了部分人工验证。
 - `deb` / `rpm` 的分发包名、二进制名、desktop 与安装路径已使用 `twintaillauncher-cn`，可与上游系统包并存；但 Tauri identifier、默认数据目录与日志文件名仍沿用上游值，同一用户同时运行仍会共享数据，需使用 `--data-dir` 或 Flatpak 隔离。
-- 本 fork 通过手动创建的 GitHub Releases 发布 `ttl-v<version>` 标签对应的分发包（当前为 `ttl-v2.5.5-cn.1`，仅 amd64）；也可按下文自行本地构建。
+- 本 fork 通过手动创建的 GitHub Releases 发布 `ttl-v<version>` 标签对应的分发包（当前为 `ttl-v2.5.5-cn.2`，仅 amd64）；也可按下文自行本地构建。
 
 ## 功能说明
 
@@ -52,7 +52,7 @@
 - 国服启动适配：`YuanShen.exe -> gimi`、`StarRail.exe -> srmi`；国服引擎日志路径与 Discord RPC 图标适配。
 - 清单同源约束：全球服安装只接受 `TwintailTeam/game-manifests` 清单，国服安装只接受 `local/game-manifests-cn` 清单；更新/修复/预下载等维护入口遇到来源不匹配会拒绝操作。
 - 左下角可在 Global / China 之间按游戏家族切换，并显示对应区域与版本。
-- 应用内更新检查已禁用；应用身份版本为 `2.5.5-cn.1`。
+- 应用内更新检查已禁用；应用身份版本为 `2.5.5-cn.2`。
 
 ### GitHub 镜像设置
 
@@ -91,16 +91,18 @@
 本 fork 的国服清单来自独立仓库，不在本仓库内分发。应用按以下顺序查找国服清单源目录：
 
 1. 环境变量 `TTL_CN_MANIFESTS_PATH`
-2. 默认路径 `$HOME/GitProjects/game-manifests-cn`
+2. 默认路径 `$HOME/.local/twintaillauncher-cn/game-manifests-cn`
 
 目录中必须存在 `repository.json`，并包含 `hk4e_cn.json`、`hkrpg_cn.json` 等清单文件；应用同步时使用该仓库的 `cn` 分支。首次启动会将清单克隆到数据目录的 `manifests/local/game-manifests-cn`，之后每次启动按镜像策略快进更新。若源目录不存在，应用会跳过国服清单，仅保留全球清单。
+
+> 旧默认路径 `$HOME/GitProjects/game-manifests-cn` 已不再使用；已有仓库请移动到新默认路径，或通过 `TTL_CN_MANIFESTS_PATH` 指定原位置。
 
 当前国服清单仓库实际包含：
 
 - `hk4e_cn`：原神国服（`YuanShen.exe`）
 - `hkrpg_cn`：崩坏：星穹铁道国服（`StarRail.exe`）
 
-> Flatpak 沙箱当前只映射了 `~/GitProjects/game-manifests-cn:ro`。使用 Flatpak 版本时请把国服清单仓库放在该路径，或自行修改 `flatpak/io.github.linglong_l.TwintailLauncherCn.yml` 与 `scripts/build_flatpak_bundle.sh` 中的挂载路径后重新构建。
+> Flatpak 沙箱当前只映射了 `~/.local/twintaillauncher-cn/game-manifests-cn:ro`。使用 Flatpak 版本时请把国服清单仓库放在该路径，或自行修改 `flatpak/io.github.linglong_l.TwintailLauncherCn.yml` 与 `scripts/build_flatpak_bundle.sh` 中的挂载路径后重新构建。
 
 ### 首次启动提示
 

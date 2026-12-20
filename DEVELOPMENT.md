@@ -2,7 +2,7 @@
 
 本文档面向在 `cn-linglongl` 分支上开发、构建和验证本 fork 的维护者；本 fork 的软件显示名为 `TTL_Linglong-l`，内容对应本分支当前实际实现，不代表上游 `TwintailTeam/TwintailLauncher` 的完整功能。
 
-版本策略：主/次版本跟随上游；上游为 `X.Y.Z` 时 fork 使用 `X.Y.Z-cn.<n>`（当前 `2.5.5-cn.1`），补丁号可按需调整并优先跟随上游；`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `Cargo.lock` 中的版本必须保持一致。
+版本策略：主/次版本跟随上游；上游为 `X.Y.Z` 时 fork 使用 `X.Y.Z-cn.<n>`（当前 `2.5.5-cn.2`），补丁号可按需调整并优先跟随上游；`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `Cargo.lock` 中的版本必须保持一致。
 
 ## 目录
 
@@ -111,7 +111,8 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 - 来源解析优先级：
   1. 环境变量 `TTL_CN_MANIFESTS_PATH`
-  2. 默认路径 `$HOME/GitProjects/game-manifests-cn`
+  2. 默认路径 `$HOME/.local/twintaillauncher-cn/game-manifests-cn`
+- 旧默认路径 `$HOME/GitProjects/game-manifests-cn` 不再使用；已有仓库需移动，或通过 `TTL_CN_MANIFESTS_PATH` 指定原位置。
 - 源目录必须包含 `repository.json`，否则视为不可用。
 - 同步使用的分支为 `cn`。
 - 运行时仓库 ID 固定为 `local/game-manifests-cn`，克隆到数据目录下的 `manifests/local/game-manifests-cn`。
@@ -202,7 +203,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
   - Tauri 托盘后端运行时通过 `dlopen` 加载 `libayatana-appindicator3.so.1`，但 GNOME 运行时不含该库及 dbusmenu 依赖。脚本会从 `/usr/lib/<arch>-linux-gnu` 等路径（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）将 `libayatana-appindicator3.so.1`、`libayatana-indicator3.so.7`、`libayatana-ido3-0.4.so.0`、`libdbusmenu-gtk3.so.4`、`libdbusmenu-glib.so.4` 打入 `/app/lib`；manifest 中对应 `appindicator-libs` 模块使用 Debian bookworm 的 deb 包。
 - Flatpak 内二进制为 `/app/bin/twintaillauncher-cn`，资源位于 `/app/lib/twintaillauncher-cn/resources/`，`--command` 为 `twintaillauncher-cn`；desktop 的 `Icon` 仍按应用 ID `io.github.linglong_l.TwintailLauncherCn` 命名。
 - `flatpak/io.github.linglong_l.TwintailLauncherCn.yml` 是供有 SDK 环境时从源码构建的 manifest；源码 URL 固定为 `https://github.com/linglong-l/TwintailLauncherCn.git` 的 `cn-linglongl` 分支。
-- 沙箱权限包含 `--device=all`、网络、音频、`/media`、`/mnt`、Steam 目录、MangoHud、Gamescope 与 `~/GitProjects/game-manifests-cn:ro` 等；不是面向 Flathub 的强沙箱配置，也不提交 Flathub。
+- 沙箱权限包含 `--device=all`、网络、音频、`/media`、`/mnt`、Steam 目录、MangoHud、Gamescope 与 `~/.local/twintaillauncher-cn/game-manifests-cn:ro` 等；不是面向 Flathub 的强沙箱配置，也不提交 Flathub。
 - 已验证 bundle 构建、导入、文件布局（`/app/bin/twintaillauncher-cn`、`/app/lib/twintaillauncher-cn/resources/`、`command=twintaillauncher-cn`）、运行时动态库解析，以及 `org.gnome.Platform//50` 内 12 秒启动冒烟通过；完整 GUI 交互与游戏启动回归仍待补做。
 
 ### AUR / PKGBUILD
@@ -215,7 +216,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 ### GitHub Release（手动）
 
-- 标签格式：`ttl-v<version>`（如 `ttl-v2.5.5-cn.1`），标签指向 `cn-linglongl` 上要发布的提交；
+- 标签格式：`ttl-v<version>`（如 `ttl-v2.5.5-cn.2`），标签指向 `cn-linglongl` 上要发布的提交；
 - 附件：`twintaillauncher-cn_<version>_amd64.deb`、`twintaillauncher-cn-<version>-1.x86_64.rpm`、`dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak`；
 - 当前仅构建 amd64；`stable-src` AUR 包依赖 GitHub 自动生成的标签源码压缩包，`ttl-bin` 依赖上述 Release 附件；
 - 自动发版工作流保持禁用，Release 由维护者手动创建。
@@ -249,11 +250,11 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 | 检查                                              | 结果                                                                                                                             |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | 21 passed / 0 failed                                                                                                             |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | 22 passed / 0 failed                                                                                                             |
 | `pnpm test:frontend`                              | 6 passed / 0 failed                                                                                                              |
 | `pnpm run build`                                  | 通过（仍有既有 chunk 体积与动态导入提示）                                                                                        |
-| `pnpm run build:linux`                            | Debian 12 容器中已通过，产出 `twintaillauncher-cn_2.5.5-cn.1_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.1-1.x86_64.rpm`（二进制最高要求 `GLIBC_2.34`） |
-| `pnpm run build:flatpak`                          | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.1_x86_64.flatpak`（复用 Debian 12 容器产物并打包 indicator/dbusmenu 库；导入、动态库解析与 12 秒启动冒烟通过） |
+| `pnpm run build:linux`                            | Debian 12 容器中已通过，产出 `twintaillauncher-cn_2.5.5-cn.2_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.2-1.x86_64.rpm`（二进制最高要求 `GLIBC_2.34`） |
+| `pnpm run build:flatpak`                          | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.2_x86_64.flatpak`（复用 Debian 12 容器产物并打包 indicator/dbusmenu 库；导入、动态库解析与 12 秒启动冒烟通过） |
 | AUR PKGBUILD 本地生成                             | 已通过（`LOCAL_DEB_DIR` + `SKIP_GIT_FETCH`，包名 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git`） |
 | 工作流 YAML 语法                                  | 新增 `sync-upstream.yml` 已在 GitHub 实测同步成功                                                                                |
 
@@ -282,7 +283,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 - **界面空白 / 加载本地构建产物**：确认使用 `pnpm tauri build` 而不是裸 `cargo build --release`；前者会启用 `custom-protocol`。
 - **界面显示 i18n key 或语言列表为空**：检查 `resources/locales` / `build/resources/locales` 是否随二进制存在，`settings.rs` 会按两处回退查找。
-- **游戏列表为空或游戏信息加载失败**：确认官方仓库和国服仓库都已同步，且后者能从 `TTL_CN_MANIFESTS_PATH` 或 `~/GitProjects/game-manifests-cn` 找到 `repository.json`。
+- **游戏列表为空或游戏信息加载失败**：确认官方仓库和国服仓库都已同步，且后者能从 `TTL_CN_MANIFESTS_PATH` 或 `~/.local/twintaillauncher-cn/game-manifests-cn` 找到 `repository.json`。
 - **国服条目缺失**：查看日志中 `CN manifests repository not found; skipping China manifests`；补齐国服清单目录后重启应用。
 - **镜像卡住无进度**：下载策略会日志记录镜像失败原因并回退直连；在设置中清空前缀可完全禁用镜像。
 - **启动失败退出码 127**：确认 release 产物旁存在 `resources/reaper` 或 `build/resources/reaper`；本 fork 已统一通过 `utils::resources_dir()` 查找并会在缺失时弹窗。
