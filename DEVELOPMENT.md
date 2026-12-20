@@ -1,6 +1,8 @@
-# 开发文档
+# TTL_Linglong-l 开发文档
 
-本文档面向在 `cn-linglongl` 分支上开发、构建和验证本 fork 的维护者，内容对应本分支当前实际实现，不代表上游 `TwintailTeam/TwintailLauncher` 的完整功能。
+本文档面向在 `cn-linglongl` 分支上开发、构建和验证本 fork 的维护者；本 fork 的软件显示名为 `TTL_Linglong-l`，内容对应本分支当前实际实现，不代表上游 `TwintailTeam/TwintailLauncher` 的完整功能。
+
+版本策略：主/次版本跟随上游；上游为 `X.Y.Z` 时 fork 使用 `X.Y.Z-cn.<n>`（当前 `2.5.5-cn.1`），补丁号可按需调整并优先跟随上游；`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `Cargo.lock` 中的版本必须保持一致。
 
 ## 目录
 
@@ -55,6 +57,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
   ```
 
   或直接运行 `pnpm run build:linux` 生成完整分发包。
+
 - 资源目录解析支持两种布局：`<resource_dir>/resources` 与 `<resource_dir>/build/resources`。本地直接运行 `pnpm tauri build` 产物时资源位于后者；安装包中位于前者。新增资源时请使用 `utils::resources_dir()`，不要硬编码路径。
 - build 产物目录通常为：
 
@@ -62,6 +65,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
   - Linux 交叉目标：`src-tauri/target/x86_64-unknown-linux-gnu/release/`
   - deb/rpm 位于对应目标目录下的 `bundle/deb/`、`bundle/rpm/`
   - Flatpak bundle 位于 `dist-packages/`
+
 - 当前 `Cargo.toml` 依赖 `sha2` 用于下载校验和，`reqwest` 由 `fischl` 间接提供；不要随意降级锁文件中的依赖版本。
 
 ## 代码结构
@@ -204,8 +208,15 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - `scripts/generate_linux_pkgs.sh [version] [aur]`：
   - 默认版本从 `package.json` 读取，生成 `ttl-bin/`、`ttl-stable-src/`、`ttl-git/` 的 `PKGBUILD`，对应包名为 `twintaillauncher-cn-bin`、`twintaillauncher-cn`、`twintaillauncher-cn-git`；
   - 默认仓库 `https://github.com/linglong-l/TwintailLauncherCn`，默认分支 `cn-linglongl`，可用 `REPO_URL` / `GIT_BRANCH` 覆盖；
-  - `ttl-bin` 默认需要下载 Release 中的 `.deb` 计算校验和；当前 fork 无 Releases，本地可用 `LOCAL_DEB_DIR=<deb目录>` 指向本地 deb，并可用 `SKIP_GIT_FETCH=1` 跳过网络 fetch；
-  - 生成目录已被 `.gitignore` 忽略；当前没有启用自动发布 AUR 的工作流。
+  - `ttl-bin` 默认从 GitHub Releases 下载 `ttl-v<version>` 标签下的 `.deb` 计算校验和；未提供 arm64 附件时 `sha256sums_aarch64` 为 `SKIP`，x86_64 不受影响；也可用 `LOCAL_DEB_DIR=<deb目录>` 指向本地 deb，并可用 `SKIP_GIT_FETCH=1` 跳过网络 fetch；
+  - 生成目录已被 `.gitignore` 忽略；当前没有启用自动发布 AUR 的工作流，AUR 提交仍需人工完成。
+
+### GitHub Release（手动）
+
+- 标签格式：`ttl-v<version>`（如 `ttl-v2.5.5-cn.1`），标签指向 `cn-linglongl` 上要发布的提交；
+- 附件：`twintaillauncher-cn_<version>_amd64.deb`、`twintaillauncher-cn-<version>-1.x86_64.rpm`、`dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak`；
+- 当前仅构建 amd64；`stable-src` AUR 包依赖 GitHub 自动生成的标签源码压缩包，`ttl-bin` 依赖上述 Release 附件；
+- 自动发版工作流保持禁用，Release 由维护者手动创建。
 
 ### 不提供
 
@@ -234,15 +245,15 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 ### 自动门禁（最近一次）
 
-| 检查 | 结果 |
-| --- | --- |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | 21 passed / 0 failed |
-| `pnpm test:frontend` | 6 passed / 0 failed |
-| `pnpm run build` | 通过（仍有既有 chunk 体积与动态导入提示） |
-| `pnpm run build:linux` | 已通过，产出 `twintaillauncher-cn_2.5.5-cn.1_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.1-1.x86_64.rpm` |
-| `pnpm run build:flatpak` | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.1_x86_64.flatpak`（导入与文件布局已校验） |
-| AUR PKGBUILD 本地生成 | 已通过（`LOCAL_DEB_DIR` + `SKIP_GIT_FETCH`，包名 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git`） |
-| 工作流 YAML 语法 | 新增 `sync-upstream.yml` 已在 GitHub 实测同步成功 |
+| 检查                                              | 结果                                                                                                                             |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | 21 passed / 0 failed                                                                                                             |
+| `pnpm test:frontend`                              | 6 passed / 0 failed                                                                                                              |
+| `pnpm run build`                                  | 通过（仍有既有 chunk 体积与动态导入提示）                                                                                        |
+| `pnpm run build:linux`                            | 已通过，产出 `twintaillauncher-cn_2.5.5-cn.1_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.1-1.x86_64.rpm`                          |
+| `pnpm run build:flatpak`                          | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.1_x86_64.flatpak`（导入与文件布局已校验）                               |
+| AUR PKGBUILD 本地生成                             | 已通过（`LOCAL_DEB_DIR` + `SKIP_GIT_FETCH`，包名 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git`） |
+| 工作流 YAML 语法                                  | 新增 `sync-upstream.yml` 已在 GitHub 实测同步成功                                                                                |
 
 ### 已人工 / 真机验证
 
