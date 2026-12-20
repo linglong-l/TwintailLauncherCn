@@ -45,7 +45,7 @@ REPO_NAME="${REPO_URL##*/}"
 case "$TYPE" in
     aur)
         PKGV="${VERSION#ttl-v}"
-        PKGDESC="Your anime games, one launcher"
+        PKGDESC="TTL_Linglong-l - fork launcher for mainland China games"
         DEPENDS="('cairo' 'desktop-file-utils' 'gdk-pixbuf2' 'glib2' 'gtk3' 'hicolor-icon-theme' 'pango' 'webkit2gtk-4.1' 'libappindicator-gtk3' 'libayatana-appindicator' 'mangohud')"
         OPTDEPENDS="('gamemode: Feral Interactive gamemode utility' 'gamescope: ValveSoftware gamescope session utility')"
         MAKEDEPENDS="('git' 'openssl' 'appmenu-gtk-module' 'libappindicator-gtk3' 'librsvg' 'cargo' 'pnpm' 'nodejs')"
@@ -75,8 +75,13 @@ case "$TYPE" in
             fi
         else
             curl -fsSL "$x86_64_url" -o "$TMPDIR/twintaillauncher-cn-${PKGV}.deb"
-            curl -fsSL "$aarch64_url" -o "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb"
-            aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb" | cut -d' ' -f1)
+            if curl -fsSL "$aarch64_url" -o "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb"; then
+                aarch64_sum=$(sha256sum "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb" | cut -d' ' -f1)
+            else
+                rm -f "$TMPDIR/twintaillauncher-cn-${PKGV}-arm64.deb"
+                aarch64_sum="SKIP"
+                echo "Warning: aarch64 deb not available at $aarch64_url; checksum set to SKIP" >&2
+            fi
         fi
         x86_64_sum=$(sha256sum "$TMPDIR/twintaillauncher-cn-${PKGV}.deb" | cut -d' ' -f1)
 
