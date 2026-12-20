@@ -29,7 +29,7 @@
 - Linux 下国服原神 7.3.0：启动、文件校验优先更新、Direct3D 11 初始化正常。
 - Linux 下星铁国服 4.7.0：以 Proton 启动正常，`Player.log` 记录 Unity/Direct3D 11 与国服版本号。
 - 自动门禁：`cargo test` 21 项通过；`pnpm test:frontend` 6 项通过；`pnpm run build` 通过。
-- Linux 构建：`deb`、`rpm` 可构建；Flatpak `.flatpak` 单文件 bundle 可构建；AUR PKGBUILD 可在本地生成（尚未提交到 AUR）。
+- Linux 构建：已在 Debian 12（glibc 2.36）容器中重建 `deb`、`rpm`（二进制最高要求 `GLIBC_2.34`）；Flatpak `.flatpak` 单文件 bundle 已重建并在 `org.gnome.Platform//50` 内通过启动冒烟；AUR PKGBUILD 可在本地生成（尚未提交到 AUR）。
 - 镜像流程：镜像前缀设置、下载前询问、镜像失败回退直连、取消下载、失败原因查看已实现；Runner 镜像下载与大文件下载已实测。
 - 国服/国际服双清单加载与左下角区域切换已实现。
 
@@ -38,7 +38,7 @@
 - 国服清单仓库 **不包含在本仓库中**。如果运行环境缺少本地 `game-manifests-cn` 仓库，应用会跳过加载国服清单，只显示上游全球清单，详见[国服清单要求](#国服清单要求)。
 - XXMI、FPS 解锁在国服环境下的运行时兼容性尚未实测（代码路径已保留）。
 - Windows 构建与运行未由本 fork 验证。
-- Flatpak bundle 已完成构建、导入与文件布局校验；但宿主 glibc（2.44）直接构建的二进制要求 `GLIBC_2.44`，在 `org.gnome.Platform//50` 运行时内启动会报缺失符号，需改用 Flatpak SDK 沙箱内构建后再做完整 GUI 回归。
+- Flatpak bundle 已完成构建、导入、动态库检查与 `org.gnome.Platform//50` 内启动冒烟（12 秒未崩溃）；脚本会补入 GNOME 运行时缺少的 `libayatana-appindicator3` / `libdbusmenu` 运行库。完整 GUI 交互与游戏启动回归仍待补做。
 - 旧版本数据库迁移到新表结构尚未在真实旧库上完整验证。
 - Runner 下载的“直连 / 关闭取消 / 超时回退直连”等分支仅做了部分人工验证。
 - `deb` / `rpm` 的分发包名、二进制名、desktop 与安装路径已使用 `twintaillauncher-cn`，可与上游系统包并存；但 Tauri identifier、默认数据目录与日志文件名仍沿用上游值，同一用户同时运行仍会共享数据，需使用 `--data-dir` 或 Flatpak 隔离。
@@ -124,7 +124,7 @@ pnpm run generate:aur        # 生成 ttl-bin / ttl-stable-src / ttl-git 的 PKG
 注意事项：
 
 - 构建 Linux 分发包可使用 `pnpm run build:linux`。**不要直接用 `cargo build --release` 覆盖 release 二进制**：Tauri 未启用 `custom-protocol` feature 时窗口会加载开发地址并出现空白页。
-- Flatpak bundle 构建需要本机已有 `flatpak` 与 `org.gnome.Platform//50` 运行时；脚本直接复用已构建的 Tauri 二进制与资源，不创建或发布 Flatpak 仓库。
+- Flatpak bundle 构建需要本机已有 `flatpak` 与 `org.gnome.Platform//50` 运行时；脚本直接复用已构建的 Tauri 二进制与资源，并从本机（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）补入 indicator/dbusmenu 运行库，不创建或发布 Flatpak 仓库。若宿主 glibc 高于运行时（例如 Fedora 45 的 glibc 2.44 对 GNOME 50 运行时的 2.42），需先在较旧 glibc 环境（如 Debian 12 容器）构建二进制，否则 Flatpak 内会报 `GLIBC_*` 缺失；本发布产物由 Debian 12 容器构建。
 - `generate:aur` 的 `ttl-bin` 校验和默认从 GitHub Releases 下载对应版本的 `.deb`（标签 `ttl-v<version>`）；Release 未提供 arm64 附件时其校验和会标记为 `SKIP`，不影响 x86_64 生成。若想直接使用本地构建的 deb，可执行：
 
 ```shell

@@ -56,6 +56,36 @@ if ! flatpak info "$RUNTIME" >/dev/null 2>&1; then
     exit 1
 fi
 
+# Tauri's tray backend dlopens libayatana-appindicator3 at runtime, but the GNOME
+# runtime does not ship indicator/dbusmenu libraries. Bundle them under /app/lib,
+# which is included by /etc/ld.so.conf inside the Flatpak sandbox.
+APPINDICATOR_LIBS=(
+    libayatana-appindicator3.so.1
+    libayatana-indicator3.so.7
+    libayatana-ido3-0.4.so.0
+    libdbusmenu-gtk3.so.4
+    libdbusmenu-glib.so.4
+)
+APPINDICATOR_LIBS_DIR="${FLATPAK_APPINDICATOR_LIBS_DIR:-}"
+find_appindicator_lib() {
+    local name="$1"
+    local dir
+    if [ -n "$APPINDICATOR_LIBS_DIR" ] && [ -e "$APPINDICATOR_LIBS_DIR/$name" ]; then
+        printf '%s\n' "$APPINDICATOR_LIBS_DIR/$name"
+        return 0
+    fi
+    for dir in \
+        "/usr/lib/${FLATPAK_ARCH}-linux-gnu" \
+        "/lib/${FLATPAK_ARCH}-linux-gnu" \
+        /usr/lib64 /lib64 /usr/lib /lib; do
+        if [ -e "$dir/$name" ]; then
+            printf '%s\n' "$dir/$name"
+            return 0
+        fi
+    done
+    return 1
+}
+
 WORK="$(mktemp -d)"
 cleanup() {
     rm -rf "$WORK"
@@ -76,6 +106,15 @@ install -Dm644 "$RES_DIR/hkrpg_patch.dll" "$BUILD_DIR/files/lib/twintaillauncher
 install -Dm644 "$RES_DIR/suspend_start.exe" "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/suspend_start.exe"
 mkdir -p "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/locales"
 cp -r "$RES_DIR/locales/." "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/locales/"
+
+for lib in "${APPINDICATOR_LIBS[@]}"; do
+    if ! lib_src="$(find_appindicator_lib "$lib")"; then
+        echo "error: missing $lib (Tauri tray backend requires libayatana-appindicator3)" >&2
+        echo "hint: install libayatana-appindicator3 or set FLATPAK_APPINDICATOR_LIBS_DIR to a directory containing: ${APPINDICATOR_LIBS[*]}" >&2
+        exit 1
+    fi
+    install -Dm755 "$lib_src" "$BUILD_DIR/files/lib/$lib"
+done
 
 install -Dm644 "$ROOT/flatpak/$APP_ID.desktop" "$BUILD_DIR/files/share/applications/$APP_ID.desktop"
 install -Dm644 "$ROOT/flatpak/$APP_ID.metainfo.xml" "$BUILD_DIR/files/share/metainfo/$APP_ID.metainfo.xml"

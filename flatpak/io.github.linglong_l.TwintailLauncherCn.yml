@@ -58,6 +58,46 @@ modules:
         dest-filename: pnpm
         only-arches: [aarch64]
 
+  # Tauri's tray backend loads libayatana-appindicator3 via dlopen, but the GNOME
+  # runtime does not provide it. Bundle Debian bookworm x86_64 runtime libraries
+  # (compiled against an older glibc) under /app/lib.
+  - name: appindicator-libs
+    buildsystem: simple
+    only-arches: [x86_64]
+    build-commands:
+      - |
+        set -e
+        mkdir -p _debs
+        for f in *.deb; do
+            (cd _debs && ar x "../$f" && tar -xf data.tar.*)
+        done
+        install -Dm755 _debs/usr/lib/x86_64-linux-gnu/libayatana-appindicator3.so.1.0.0 /app/lib/libayatana-appindicator3.so.1
+        install -Dm755 _debs/usr/lib/x86_64-linux-gnu/libayatana-indicator3.so.7.0.0 /app/lib/libayatana-indicator3.so.7
+        install -Dm755 _debs/usr/lib/x86_64-linux-gnu/libayatana-ido3-0.4.so.0.0.0 /app/lib/libayatana-ido3-0.4.so.0
+        install -Dm755 _debs/usr/lib/x86_64-linux-gnu/libdbusmenu-gtk3.so.4.0.12 /app/lib/libdbusmenu-gtk3.so.4
+        install -Dm755 _debs/usr/lib/x86_64-linux-gnu/libdbusmenu-glib.so.4.0.12 /app/lib/libdbusmenu-glib.so.4
+    sources:
+      - type: file
+        url: https://deb.debian.org/debian/pool/main/liba/libayatana-appindicator/libayatana-appindicator3-1_0.5.92-1_amd64.deb
+        sha256: 2ac9a46268e2c4a404b5f6ae8fd92a1735040df81e43fc0f7cf6e41acbad2027
+        dest-filename: libayatana-appindicator3-1.deb
+      - type: file
+        url: https://deb.debian.org/debian/pool/main/liba/libayatana-indicator/libayatana-indicator3-7_0.9.3-1_amd64.deb
+        sha256: c34cbfb64523b09bea12d67c2402d916d3b20ebdded5b72d1588e7cf7a3a0b54
+        dest-filename: libayatana-indicator3-7.deb
+      - type: file
+        url: https://deb.debian.org/debian/pool/main/a/ayatana-ido/libayatana-ido3-0.4-0_0.9.3-1_amd64.deb
+        sha256: fdaedfc9517fad891cf8e6a3564188adf74d1f29c05ac53560f6eb7a6041aaf1
+        dest-filename: libayatana-ido3-0.4-0.deb
+      - type: file
+        url: https://deb.debian.org/debian/pool/main/libd/libdbusmenu/libdbusmenu-gtk3-4_18.10.20180917%7ebzr492%2brepack1-3_amd64.deb
+        sha256: 429388b13c87e2982fabd687ec5ff900859fc4afa5aa7c3a6b58edeaad7b946f
+        dest-filename: libdbusmenu-gtk3-4.deb
+      - type: file
+        url: https://deb.debian.org/debian/pool/main/libd/libdbusmenu/libdbusmenu-glib4_18.10.20180917%7ebzr492%2brepack1-3_amd64.deb
+        sha256: 874a26cb414682aa40b00232d4500eae3caf8645e47b1f2c07a39c2c0988c08c
+        dest-filename: libdbusmenu-glib4.deb
+
   - name: twintaillauncher-cn
     buildsystem: simple
     build-commands:
