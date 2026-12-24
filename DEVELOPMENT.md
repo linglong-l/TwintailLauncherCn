@@ -15,6 +15,7 @@
 - [镜像与下载策略](#镜像与下载策略)
 - [下载队列与失败原因](#下载队列与失败原因)
 - [数据目录与单实例](#数据目录与单实例)
+- [日志与环境变量](#日志与环境变量)
 - [打包与分发](#打包与分发)
 - [分支与工作流](#分支与工作流)
 - [测试与验证现状](#测试与验证现状)
@@ -72,20 +73,28 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 - `src/`：React + TypeScript + Vite 前端，使用 Tauri 2 API。
 - `src-tauri/src/lib.rs`：Tauri 启动流程、状态注册、命令注册和队列 worker。
-- `src-tauri/src/commands/`：Tauri 命令入口（安装、设置、清单、仓库、Runner 等）。
+- `src-tauri/src/commands/`：Tauri 命令入口（`install.rs` 安装、`settings.rs` 设置、`manifest.rs` 清单、`repository.rs` 仓库、`runners.rs` Runner、`network.rs` 网络、`queue.rs` 队列）。
 - `src-tauri/src/downloading/`：游戏下载、更新、修复、预下载、Runner/Extras 下载以及下载队列。
+  - `connection_monitor.rs`：断网检测与队列自动暂停/恢复。
 - `src-tauri/src/utils/`：
   - `github.rs`：GitHub URL 判断、镜像前缀读写与 URL 改写。
-  - `mirror_prompt.rs`：镜像确认对话框、前端就绪门闩、提示串行化、下载尝试计划。
+  - `mirror_prompt.rs`：镜像确认对话框、前端就绪门闩、提示串行化、会话级选择记忆、下载尝试计划。
   - `download_policy.rs`：镜像/直连尝试序列、超时控制、取消 token、SHA-256 校验与错误组合。
   - `repo_manager.rs`：官方/国服/兼容性仓库同步与清单加载。
   - `db_manager.rs`：SQLite 迁移与数据访问。
   - `game_launch_manager.rs`：Proton/启动命令生成、XXMI/FPS 解锁、日志路径与国服进程适配。
   - `models.rs`：清单与配置数据结构。
+  - `args.rs`：命令行参数解析（`--install`、`--data-dir`）。
+  - `discord_rpc.rs`：Discord Rich Presence 与各 biz 图标映射。
+  - `git_helpers.rs`（私有模块）：`git2` fetch/merge 封装。
+  - `gpu.rs`（仅 Linux）：启动时禁用 NVIDIA DMA 渲染。
+  - `shortcuts.rs`：桌面与 Steam 快捷方式读写。
+  - `system_tray.rs`：托盘菜单。
   - `mod.rs`：通用工具、数据目录覆盖、资源目录解析、清单来源校验等。
 - `scripts/`：
   - `generate_linux_pkgs.sh`：生成 AUR 兼容 PKGBUILD。
   - `build_flatpak_bundle.sh`：使用已构建 Tauri 产物生成单文件 Flatpak bundle。
+  - `sync_locales.sh`：上游遗留的翻译同步脚本（对应已禁用的 `sync-locales.yml`）。
   - `templates/`：PKGBUILD 模板。
 - `flatpak/`：Flatpak manifest、desktop 与 metainfo 文件。
 - `.github/workflows/`：
@@ -104,6 +113,14 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 5. 同步完成后调用 `load_manifests` 从数据目录加载所有仓库的 `repository.json` 与清单文件。
 
 仓库同步使用 `DownloadError` 汇总失败阶段与原因，并以对话框展示具体错误。已有仓库的 `origin` 会保持规范 GitHub URL，避免把镜像地址持久化。
+
+分支约定：
+
+- 官方清单仓库：release 构建拉取 `main`，debug 构建拉取 `next`（`manifest_branch()`）；首次克隆时 release 走默认分支、debug 显式指定 `next`。
+- 国服清单仓库：固定 `cn` 分支（`CN_MANIFESTS_BRANCH`）。
+- 国服源是本地路径而非 GitHub URL，因此 `would_mirror()` 为 false，不会触发镜像询问，也不会被改写。
+
+`load_manifests` 顺带处理废弃 Runner 的迁移下载：仅在前端已就绪或未配置镜像时执行，否则记日志延后，避免启动阶段弹窗丢失。
 
 ## 国服清单接入
 
@@ -143,6 +160,10 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - 对话框等待超时为 300 秒，超时默认走直连。
 - 提示串行化（`PROMPT_LOCK`），且通过 `mark_frontend_ready()` / `wait_frontend_ready()` 等待前端事件监听就绪，避免启动阶段弹窗丢失。
 - 同一批下载中只要存在会触发镜像的 GitHub URL，则整批只询问一次，生成对应 `DownloadUrlPlan`。
+- **会话级选择记忆**（`SESSION_CHOICE`）：本次启动内首次询问后，后续下载复用同一选择，不再弹窗。选择只保存在进程内存中，不落盘，因此每次启动都会重新询问。
+  - 记忆以镜像前缀为键：修改前缀（`update_settings_github_mirror_prefix`）会调用 `reset_session_choice()` 立即失效并重新询问。
+  - `choice_to_remember()` 把「取消」记为「直连」：取消只中止当前这一次操作，本次启动后续的下载自动改走直连。
+  - 提示文案（`dialogs.mirror_confirm`）明确说明镜像由用户自行配置、非本项目提供，取消将取消本次下载，超时改用直连。
 
 ### 下载执行与回退
 
@@ -162,7 +183,8 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - 用户暂停与取消已区分；取消会清理临时产物且不弹错误框。
 - `QueueJobView` 带 `error` 字段；下载页失败项提供“查看原因”按钮，展示后端返回的具体失败阶段与原因。
 - Runner 与 Extras 下载注册取消 token；队列激活其他任务时可以中断当前任务。
-- 队列最大并发数为 1；操作队列时需注意取消/暂停状态与 token 配合。
+- 队列最大并发数为 1（`lib.rs` 以 `start_download_queue_worker(handle, 1, ...)` 启动）；`QueueCommand::SetMaxConcurrent` 已实现但当前没有调用方。操作队列时需注意取消/暂停状态与 token 配合。
+- 断网自动暂停/恢复（`downloading/connection_monitor.rs`）：后台线程每 5 秒探测 `store.steampowered.com`、`one.one.one.one`、`twintaillauncher.app`，连续 3 次失败（约 15 秒）后调用 `queue.auto_pause()` 并广播 `connection_status=offline`；恢复在线且暂停是由断网触发（`auto_paused`）时自动 `auto_resume()` 并广播 `online`。用户手动暂停不会被自动恢复。
 
 ## 数据目录与单实例
 
@@ -179,6 +201,28 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - 分发包名、二进制名（`twintaillauncher-cn`）、desktop 与安装路径统一带 `-cn` 后缀，系统包可与上游并存；但 `identifier` 仍为 `twintaillauncher`，默认数据目录与日志文件名也保持兼容，共享同一用户数据目录同时运行仍需 `--data-dir` 隔离。
 - Flatpak 使用独立应用 ID `io.github.linglong_l.TwintailLauncherCn`。
 - Linux 游戏桌面快捷方式与 Steam 快捷方式在非 Flatpak 下调用 `twintaillauncher-cn`（图标名同为 `twintaillauncher-cn`），Windows 桌面快捷方式指向 `twintaillauncher-cn.exe`；Flatpak 仍使用 `flatpak run io.github.linglong_l.TwintailLauncherCn`。
+
+## 日志与环境变量
+
+日志由 `tauri_plugin_log` 写出，文件名固定为 `twintaillauncher.log`：
+
+- 未覆盖数据目录时写入系统 LogDir（Linux 即 `~/.local/share/twintaillauncher/logs/`）；使用 `--data-dir` / `TWINTAIL_DATA_DIR` 时写入 `<data-dir>/logs/`。
+- 单文件上限 8 MB，轮转策略 `KeepSome(5)`，时间戳使用本地时区。
+- 过滤掉 `h2`、`tracing`、`hyper` 目标的噪声日志。
+- 级别：debug 构建为 `Trace`；release 构建默认 `Info`，设置环境变量 `TTL_DEBUG`（任意值）后为 `Debug`。
+
+环境变量一览：
+
+| 变量                               | 作用                                                                        |
+| ---------------------------------- | --------------------------------------------------------------------------- |
+| `TWINTAIL_DATA_DIR`                | 覆盖数据目录（命令行 `--data-dir` 优先）                                    |
+| `TTL_CN_MANIFESTS_PATH`            | 指定国服清单源目录（默认 `~/.local/twintaillauncher-cn/game-manifests-cn`） |
+| `TTL_DEBUG`                        | release 构建下把日志级别提升到 `Debug`                                      |
+| `TTL_BYPASS_NVIDIA_FIXES`          | 设置后跳过启动时的 NVIDIA DMA 渲染禁用（`utils::gpu::fuck_nvidia`）         |
+| `FLATPAK_APPINDICATOR_LIBS_DIR`    | Flatpak 打包脚本的 indicator/dbusmenu 运行库来源目录                        |
+| `GLIBC_MAX`                        | Flatpak 打包脚本的 glibc 基线（默认 `2.35`）                                |
+| `LOCAL_DEB_DIR` / `SKIP_GIT_FETCH` | AUR 生成脚本使用本地 deb / 跳过网络 fetch                                   |
+| `REPO_URL` / `GIT_BRANCH`          | AUR 生成脚本的仓库地址与分支（默认本 fork 与 `cn-linglongl`）               |
 
 ## 打包与分发
 
