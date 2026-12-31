@@ -1,7 +1,8 @@
 pkgname=twintaillauncher-cn
+_tagver=@TAGVER@
 pkgver=@PKGVER@
 pkgrel=1
-_dirname="@REPO_NAME@-ttl-v${pkgver}"
+_dirname="@REPO_NAME@-ttl-v${_tagver}"
 pkgdesc='@PKGDESC@'
 arch=@ARCH@
 license=@LICENSE@
@@ -11,7 +12,7 @@ optdepends=@OPTDEPENDS@
 makedepends=@MAKEDEPENDS@
 provides=("twintaillauncher-cn")
 conflicts=("twintaillauncher-cn-git" "twintaillauncher-cn-bin")
-source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/ttl-v${pkgver}.tar.gz")
+source=("${pkgname}-${_tagver}.tar.gz::${url}/archive/refs/tags/ttl-v${_tagver}.tar.gz")
 sha256sums=('SKIP')
 options=('!lto' '!debug')
 

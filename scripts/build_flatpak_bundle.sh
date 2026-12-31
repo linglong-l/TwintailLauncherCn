@@ -49,11 +49,13 @@ if [ ! -x "$TARGET_DIR/twintaillauncher-cn" ]; then
         TARGET_DIR="$ROOT/src-tauri/target/release"
     fi
 fi
-BIN="$TARGET_DIR/twintaillauncher-cn"
-RES_DIR=""
-for candidate in "$TARGET_DIR/resources" "$TARGET_DIR/build/resources"; do
-    if [ -d "$candidate" ]; then RES_DIR="$candidate"; break; fi
-done
+BIN="${FLATPAK_BIN:-$TARGET_DIR/twintaillauncher-cn}"
+RES_DIR="${FLATPAK_RES_DIR:-}"
+if [ -z "$RES_DIR" ]; then
+    for candidate in "$TARGET_DIR/resources" "$TARGET_DIR/build/resources"; do
+        if [ -d "$candidate" ]; then RES_DIR="$candidate"; break; fi
+    done
+fi
 if [ ! -x "$BIN" ] || [ -z "$RES_DIR" ]; then
     echo "error: missing release binary or resources under $TARGET_DIR" >&2
     exit 1

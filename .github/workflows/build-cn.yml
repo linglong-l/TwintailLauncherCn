@@ -1,0 +1,144 @@
+name: build-cn
+
+on:
+  push:
+    tags:
+      - 'ttl-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-cn-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-linux:
+    if: ${{ github.repository == 'linglong-l/TwintailLauncherCn' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - name: Setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Setup rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - name: Install frontend dependencies
+        run: pnpm install
+      - name: Build deb and rpm
+        run: pnpm tauri build --bundles deb,rpm
+      - name: Build Arch Linux package
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          bash scripts/build_arch_pkg.sh \
+            "src-tauri/target/release/bundle/deb/twintaillauncher-cn_${VERSION}_amd64.deb" \
+            "$PWD/release-assets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: release-assets/*
+
+  build-flatpak:
+    if: ${{ github.repository == 'linglong-l/TwintailLauncherCn' }}
+    runs-on: ubuntu-22.04
+    needs: build-linux
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Flatpak build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak binutils libayatana-appindicator3-1
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: release-assets
+      - name: Extract prebuilt deb payload
+        run: |
+          set -euo pipefail
+          DEB="$(find release-assets -maxdepth 1 -name '*_amd64.deb' | head -n1)"
+          mkdir -p "$RUNNER_TEMP/deb-root"
+          (cd release-assets && ar x "$(basename "$DEB")" data.tar.gz)
+          tar -xzf release-assets/data.tar.gz -C "$RUNNER_TEMP/deb-root"
+          test -x "$RUNNER_TEMP/deb-root/usr/bin/twintaillauncher-cn"
+          test -f "$RUNNER_TEMP/deb-root/usr/lib/twintaillauncher-cn/resources/game-manifests-cn/repository.json"
+      - name: Install Flatpak GNOME runtime
+        run: |
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y --noninteractive --user flathub org.gnome.Platform/x86_64/50
+      - name: Build Flatpak bundle
+        env:
+          FLATPAK_BIN: ${{ runner.temp }}/deb-root/usr/bin/twintaillauncher-cn
+          FLATPAK_RES_DIR: ${{ runner.temp }}/deb-root/usr/lib/twintaillauncher-cn/resources
+          OUT_DIR: ${{ github.workspace }}/release-assets
+        run: bash scripts/build_flatpak_bundle.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-package
+          path: release-assets/*.flatpak
+
+  release:
+    if: ${{ github.repository == 'linglong-l/TwintailLauncherCn' }}
+    runs-on: ubuntu-latest
+    needs: [build-linux, build-flatpak]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA256SUMS and release notes
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="ttl-v${VERSION}"
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF}" != "refs/tags/${TAG}" ]; then
+            echo "::error::Tag ${GITHUB_REF} does not match package.json version ${TAG}" >&2
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          cd release-assets
+          sha256sum twintaillauncher-cn_* > SHA256SUMS
+          {
+            echo "TTL_Linglong-l v${VERSION}"
+            echo
+            echo '## SHA-256'
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+            echo
+            echo '校验命令（与附件置于同一目录）：'
+            echo
+            echo '```sh'
+            echo 'sha256sum -c SHA256SUMS'
+            echo '```'
+          } > "$RUNNER_TEMP/release-notes.md"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" --title "TTL_Linglong-l v${VERSION}" --notes-file "$NOTES" release-assets/*
+          fi

@@ -10,11 +10,11 @@
 
 - 当前默认分支：`cn-linglongl`
 - 软件名称：`TTL_Linglong-l`（fork 显示名，用于区分上游 `TwintailLauncher`）
-- 版本：`2.5.5-cn.2`
+- 版本：`2.5.5-cn.3`
 - 当前已接入并实测的国服游戏：`原神（国服）`、`崩坏：星穹铁道（国服）`
 - 开源协议：GPL-3.0（与上游一致）
 
-> 本分支是个人维护的实验性 fork，不是上游官方发行版。当前未启用应用内自动更新与 GitHub 自动发版工作流；分发包由维护者手动打 `ttl-v<version>` 标签并创建 GitHub Release。
+> 本分支是个人维护的实验性 fork，不是上游官方发行版。未启用应用内自动更新与上游自动发版工作流；维护者推送 `ttl-v<version>` 标签后由本 fork 的 `.github/workflows/build-cn.yml` 在 GitHub Actions 云端构建并发布 Release。
 
 ## 目录
 
@@ -48,7 +48,7 @@
 - 旧版本数据库迁移到新表结构尚未在真实旧库上完整验证。
 - Runner 下载的“直连 / 关闭取消 / 超时回退直连”等分支仅做了部分人工验证。
 - `deb` / `rpm` 的分发包名、二进制名、desktop 与安装路径已使用 `twintaillauncher-cn`，可与上游系统包并存；但 Tauri identifier、默认数据目录与日志文件名仍沿用上游值，同一用户同时运行仍会共享数据，需使用 `--data-dir` 或 Flatpak 隔离。
-- 本 fork 通过手动创建的 GitHub Releases 发布 `ttl-v<version>` 标签对应的分发包（当前为 `ttl-v2.5.5-cn.2`，仅 amd64）；也可按下文自行本地构建。
+- 本 fork 通过 GitHub Actions 云端构建并在 GitHub Releases 发布 `ttl-v<version>` 标签对应的分发包（当前为 `ttl-v2.5.5-cn.3`，仅 amd64）；也可按下文自行本地构建。
 
 ## 功能说明
 
@@ -59,7 +59,7 @@
 - 国服启动适配：`YuanShen.exe -> gimi`、`StarRail.exe -> srmi` 等；国服引擎日志路径与 Discord RPC 图标适配。
 - 清单同源约束：全球服安装只接受 `TwintailTeam/game-manifests` 清单，国服安装只接受 `local/game-manifests-cn` 清单；更新/修复/预下载等维护入口遇到来源不匹配会拒绝操作。
 - 左下角可在 Global / China 之间按游戏家族切换，并显示对应区域与版本。
-- 应用内更新检查已禁用；应用身份版本为 `2.5.5-cn.2`。
+- 应用内更新检查已禁用；应用身份版本为 `2.5.5-cn.3`。
 
 ### GitHub 镜像设置
 
@@ -74,7 +74,7 @@
 
 ## 安装与使用
 
-> 本 fork 不启用上游自动发版工作流；手动创建的 Release 附件位于 GitHub Releases 页面（标签 `ttl-v<version>`），也可按下文自行本地构建。当前不提供 arm64 分发包。
+> 本 fork 推送 `ttl-v<version>` 标签后由 `build-cn.yml` 云端构建并在 GitHub Releases 发布附件（标签 `ttl-v<version>`），也可按下文自行本地构建。当前不提供 arm64 分发包。
 >
 > 每个 Release 均附带 `SHA256SUMS` 校验文件；下载附件后请在同一目录执行 `sha256sum -c SHA256SUMS` 校验，校验通过后再安装。
 
@@ -85,6 +85,7 @@
 | DEB            | Debian / Ubuntu 系      | `sudo apt install ./twintaillauncher-cn_<version>_amd64.deb`                                                                                                                                                |
 | RPM            | Fedora / Red Hat 系     | `sudo dnf install ./twintaillauncher-cn-<version>-1.x86_64.rpm`                                                                                                                                             |
 | Flatpak bundle | 已安装 Flatpak 的 Linux | `flatpak install --user ./twintaillauncher-cn_<version>_x86_64.flatpak`；仅单文件 bundle，不提供 Flatpak 仓库                                                                                               |
+| Arch package   | Arch Linux 系           | `sudo pacman -U ./twintaillauncher-cn-<arch_version>-1-x86_64.pkg.tar.zst`（`<arch_version>` 为版本号中的 `-` 替换为 `.`，如 `2.5.5.cn.3`）；由云端 `scripts/build_arch_pkg.sh` 从 deb 生成 |
 | AUR / PKGBUILD | Arch Linux 系           | 使用 `scripts/generate_linux_pkgs.sh` 在本地生成 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git` 的 PKGBUILD（`ttl-bin/`、`ttl-stable-src/`、`ttl-git/`）后执行 `makepkg -si` |
 
 > 分发包名、二进制名（`twintaillauncher-cn`）、desktop 文件与安装路径统一带 `-cn` 后缀，以便与上游系统包并存；`identifier` 保持 `twintaillauncher` 不变，默认数据目录与日志仍与上游相同。
@@ -94,7 +95,7 @@
 - **AppImage**
 - **Flatpak 仓库 / Flathub 提交**
 - **应用内自动更新**
-- **GitHub 自动发版**
+- **上游自动发版工作流**（`build.yml` 等保持禁用；本 fork 使用 `build-cn.yml`）
 
 ### 国服清单
 
@@ -140,7 +141,7 @@ python3 scripts/generate_cn_manifests.py --output game-manifests-cn  # 从官方
 注意事项：
 
 - 构建 Linux 分发包可使用 `pnpm run build:linux`。**不要直接用 `cargo build --release` 覆盖 release 二进制**：Tauri 未启用 `custom-protocol` feature 时窗口会加载开发地址并出现空白页。
-- Flatpak bundle 构建需要本机已有 `flatpak` 与 `org.gnome.Platform//50` 运行时；脚本直接复用已构建的 Tauri 二进制与资源，并从本机（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）补入 indicator/dbusmenu 运行库，不创建或发布 Flatpak 仓库。脚本会检查包内所有 ELF 的 GLIBC 符号版本，超过 `GLIBC_MAX`（默认 `2.35`，即 Ubuntu 22.04 LTS 基线）会直接失败。若宿主 glibc 高于运行时（例如 Fedora 45 的 glibc 2.44 对 GNOME 50 运行时的 2.42），需先在较旧 glibc 环境（如 Ubuntu 22.04 容器）构建二进制；本发布产物由 Ubuntu 22.04 容器构建，运行库取自 Debian bookworm（最高要求 `GLIBC_2.29`）。
+- Flatpak bundle 构建需要本机已有 `flatpak` 与 `org.gnome.Platform//50` 运行时；脚本直接复用已构建的 Tauri 二进制与资源，并从本机（或 `FLATPAK_APPINDICATOR_LIBS_DIR`）补入 indicator/dbusmenu 运行库，不创建或发布 Flatpak 仓库。脚本会检查包内所有 ELF 的 GLIBC 符号版本，超过 `GLIBC_MAX`（默认 `2.35`，即 Ubuntu 22.04 LTS 基线）会直接失败。若宿主 glibc 高于运行时（例如 Fedora 45 的 glibc 2.44 对 GNOME 50 运行时的 2.42），需先在较旧 glibc 环境（如 Ubuntu 22.04 容器）构建二进制；云端 `build-cn.yml` 在 Ubuntu 22.04 上构建二进制与 indicator/dbusmenu 运行库。
 - `generate:aur` 的 `ttl-bin` 校验和默认从 GitHub Releases 下载对应版本的 `.deb`（标签 `ttl-v<version>`）；Release 未提供 arm64 附件时其校验和会标记为 `SKIP`，不影响 x86_64 生成。若想直接使用本地构建的 deb，可执行：
 
 ```shell
@@ -166,7 +167,7 @@ bash scripts/generate_linux_pkgs.sh
 - 明确排除 `cn-linglongl`。
 - 使用 `GITHUB_TOKEN` 推送，不依赖第三方 action。
 
-fork 中保留的五个上游工作流（`build.yml`、`sync-locales.yml`、`update-aur.yml`、`update-copr.yml`、`update-winget.yml`）已额外加仓库守卫，且当前在 GitHub 仓库中处于手动禁用状态；不要重新启用它们来向 fork 发版或同步上游翻译。
+fork 中保留的五个上游工作流（`build.yml`、`sync-locales.yml`、`update-aur.yml`、`update-copr.yml`、`update-winget.yml`）已额外加仓库守卫，且当前在 GitHub 仓库中处于手动禁用状态；不要重新启用它们来向 fork 发版或同步上游翻译。本 fork 的发版使用 `.github/workflows/build-cn.yml`（推送 `ttl-v<version>` 标签或手动触发）。
 
 ## 数据目录覆盖
 

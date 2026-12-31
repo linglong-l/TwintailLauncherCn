@@ -1,5 +1,6 @@
 pkgname=twintaillauncher-cn-bin
 _pkgname="${pkgname%-bin}"
+_tagver=@TAGVER@
 pkgver=@PKGVER@
 pkgrel=1
 pkgdesc='@PKGDESC@'
@@ -11,8 +12,8 @@ optdepends=@OPTDEPENDS@
 options=('!debug')
 provides=("twintaillauncher-cn")
 conflicts=("twintaillauncher-cn-git" "twintaillauncher-cn")
-source_x86_64=("${_pkgname}-${pkgver}-amd64.deb::${url}/releases/download/ttl-v${pkgver}/twintaillauncher-cn_${pkgver}_amd64.deb")
-source_aarch64=("${_pkgname}-${pkgver}-arm64.deb::${url}/releases/download/ttl-v${pkgver}/twintaillauncher-cn_${pkgver}_arm64.deb")
+source_x86_64=("${_pkgname}-${_tagver}-amd64.deb::${url}/releases/download/ttl-v${_tagver}/twintaillauncher-cn_${_tagver}_amd64.deb")
+source_aarch64=("${_pkgname}-${_tagver}-arm64.deb::${url}/releases/download/ttl-v${_tagver}/twintaillauncher-cn_${_tagver}_arm64.deb")
 sha256sums_x86_64=('@X86_64_SUM@')
 sha256sums_aarch64=('@AARCH64_SUM@')
 

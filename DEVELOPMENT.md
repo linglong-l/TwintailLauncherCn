@@ -2,7 +2,7 @@
 
 本文档面向在 `cn-linglongl` 分支上开发、构建和验证本 fork 的维护者；本 fork 的软件显示名为 `TTL_Linglong-l`，内容对应本分支当前实际实现，不代表上游 `TwintailTeam/TwintailLauncher` 的完整功能。
 
-版本策略：主/次版本跟随上游；上游为 `X.Y.Z` 时 fork 使用 `X.Y.Z-cn.<n>`（当前 `2.5.5-cn.2`），补丁号可按需调整并优先跟随上游；`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `Cargo.lock` 中的版本必须保持一致。
+版本策略：主/次版本跟随上游；上游为 `X.Y.Z` 时 fork 使用 `X.Y.Z-cn.<n>`（当前 `2.5.5-cn.3`），补丁号可按需调整并优先跟随上游；`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `Cargo.lock` 中的版本必须保持一致。
 
 ## 目录
 
@@ -264,28 +264,30 @@ GitHub/网络失败不会阻断已有本地清单（包括内置国服清单）�
 - 沙箱权限包含 `--device=all`、网络、音频、`/media`、`/mnt`、Steam 目录、MangoHud、Gamescope 等；不是面向 Flathub 的强沙箱配置，也不提交 Flathub。
 - 已验证 bundle 构建、导入、文件布局（`/app/bin/twintaillauncher-cn`、`/app/lib/twintaillauncher-cn/resources/`、`command=twintaillauncher-cn`）、运行时动态库解析，以及 `org.gnome.Platform//50` 内 12 秒启动冒烟通过；完整 GUI 交互与游戏启动回归仍待补做。
 
-### AUR / PKGBUILD
+### Arch Linux / AUR
 
+- `scripts/build_arch_pkg.sh [deb-file] [out-dir]`：从构建好的 `.deb` 提取 payload，通过 `makepkg`（本机或 `archlinux:base-devel` 容器）生成 `twintaillauncher-cn-<arch_version>-1-x86_64.pkg.tar.zst`，随云端 Release 一起分发；
+- Arch `pkgver` 不允许连字符，因此 `2.5.5-cn.3` 在 Arch 包与 PKGBUILD 中规范化为 `2.5.5.cn.3`，GitHub 标签与 deb 文件名仍使用 `ttl-v2.5.5-cn.3` / `2.5.5-cn.3`；
 - `scripts/generate_linux_pkgs.sh [version] [aur]`：
   - 默认版本从 `package.json` 读取，生成 `ttl-bin/`、`ttl-stable-src/`、`ttl-git/` 的 `PKGBUILD`，对应包名为 `twintaillauncher-cn-bin`、`twintaillauncher-cn`、`twintaillauncher-cn-git`；
   - 默认仓库 `https://github.com/linglong-l/TwintailLauncherCn`，默认分支 `cn-linglongl`，可用 `REPO_URL` / `GIT_BRANCH` 覆盖；
   - `ttl-bin` 默认从 GitHub Releases 下载 `ttl-v<version>` 标签下的 `.deb` 计算校验和；未提供 arm64 附件时 `sha256sums_aarch64` 为 `SKIP`，x86_64 不受影响；也可用 `LOCAL_DEB_DIR=<deb目录>` 指向本地 deb，并可用 `SKIP_GIT_FETCH=1` 跳过网络 fetch；
   - 生成目录已被 `.gitignore` 忽略；当前没有启用自动发布 AUR 的工作流，AUR 提交仍需人工完成。
 
-### GitHub Release（手动）
+### GitHub Release（云端构建）
 
-- 标签格式：`ttl-v<version>`（如 `ttl-v2.5.5-cn.2`），标签指向 `cn-linglongl` 上要发布的提交；
-- 附件：`twintaillauncher-cn_<version>_amd64.deb`、`twintaillauncher-cn-<version>-1.x86_64.rpm`、`dist-packages/twintaillauncher-cn_<version>_x86_64.flatpak` 以及用于下载后校验的 `SHA256SUMS`；
-- `SHA256SUMS` 由同目录下的三个预构建附件生成（`sha256sum <附件...> > SHA256SUMS`），必须随 Release 一起上传；Release 说明中同时列出各附件 SHA-256 与 `sha256sum -c SHA256SUMS` 校验命令；
-- 发布包须在 Ubuntu 22.04 LTS（glibc 2.35）容器中构建，并确认包内所有 ELF 的最高 `GLIBC_*` 符号要求不高于 `GLIBC_2.35`；Flatpak bundle 的 `scripts/build_flatpak_bundle.sh` 会自动执行该基线检查（默认 `GLIBC_MAX=2.35`）；
+- 标签格式：`ttl-v<version>`（如 `ttl-v2.5.5-cn.3`），标签指向 `cn-linglongl` 上要发布的提交；推送该标签或手动触发 `build-cn.yml` 后，GitHub Actions 在 Ubuntu 22.04 上构建并发布 Release；
+- 附件：`twintaillauncher-cn_<version>_amd64.deb`、`twintaillauncher-cn-<version>-1.x86_64.rpm`、`twintaillauncher-cn_<version>_x86_64.flatpak`、`twintaillauncher-cn-<arch_version>-1-x86_64.pkg.tar.zst`（`<arch_version>` 为 `<version>` 中 `-` 替换为 `.`）以及用于下载后校验的 `SHA256SUMS`；
+- `SHA256SUMS` 由同目录下的全部构建附件生成（`sha256sum twintaillauncher-cn_* > SHA256SUMS`），随 Release 一起上传；Release 说明中同时列出各附件 SHA-256 与 `sha256sum -c SHA256SUMS` 校验命令；
+- 发布包须在 Ubuntu 22.04 LTS（glibc 2.35）环境中构建，并确认包内所有 ELF 的最高 `GLIBC_*` 符号要求不高于 `GLIBC_2.35`；Flatpak bundle 的 `scripts/build_flatpak_bundle.sh` 会自动执行该基线检查（默认 `GLIBC_MAX=2.35`）；
 - 当前仅构建 amd64；`stable-src` AUR 包依赖 GitHub 自动生成的标签源码压缩包，`ttl-bin` 依赖上述 Release 附件；
-- 自动发版工作流保持禁用，Release 由维护者手动创建。
+- 上游自动发版工作流保持禁用，本 fork 的发版由 `.github/workflows/build-cn.yml` 完成。
 
 ### 不提供
 
 - AppImage 打包目标与应用内自动更新。
 - Flatpak 仓库 / Flathub 发布。
-- GitHub 自动发布流程（`build.yml`、`update-aur.yml`、`update-copr.yml`、`update-winget.yml` 在 fork 中禁用）。
+- 上游自动发布流程（`build.yml`、`update-aur.yml`、`update-copr.yml`、`update-winget.yml` 在 fork 中禁用）。
 
 ## 分支与工作流
 
@@ -303,6 +305,7 @@ GitHub/网络失败不会阻断已有本地清单（包括内置国服清单）�
   if: ${{ github.repository == 'TwintailTeam/TwintailLauncher' }}
   ```
   且在 fork 的 GitHub Actions 页面处于 `disabled_manually` 状态。不要删除这些守卫或重新启用它们，除非明确要维护对应上游流程。
+- `build-cn.yml`：本 fork 专用的云端构建与发版工作流，仓库守卫为 `linglong-l/TwintailLauncherCn`，在推送 `ttl-v<version>` 标签或 `workflow_dispatch` 时构建 deb / rpm / Flatpak / Arch 包并创建 Release。
 
 ## 测试与验证现状
 
@@ -313,8 +316,8 @@ GitHub/网络失败不会阻断已有本地清单（包括内置国服清单）�
 | `cargo test --manifest-path src-tauri/Cargo.toml` | 31 passed / 0 failed                                                                                                             |
 | `pnpm test:frontend`                              | 6 passed / 0 failed                                                                                                              |
 | `pnpm run build`                                  | 通过（仍有既有 chunk 体积与动态导入提示）                                                                                        |
-| `pnpm run build:linux`                            | Ubuntu 22.04 LTS 容器（glibc 2.35）中已通过，产出 `twintaillauncher-cn_2.5.5-cn.2_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.2-1.x86_64.rpm`；包内全部 ELF 最高要求 `GLIBC_2.34`（≤ Ubuntu 22.04 的 2.35） |
-| `pnpm run build:flatpak`                          | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.2_x86_64.flatpak`（复用 Ubuntu 22.04 容器产物并打包 Debian bookworm indicator/dbusmenu 库；脚本基线检查通过，全部 ELF 最高要求 `GLIBC_2.34`；导入、动态库解析与 12 秒启动冒烟通过） |
+| `pnpm run build:linux`                            | Ubuntu 22.04 LTS 容器（glibc 2.35）中已通过，产出 `twintaillauncher-cn_2.5.5-cn.3_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.3-1.x86_64.rpm`；包内全部 ELF 最高要求 `GLIBC_2.34`（≤ Ubuntu 22.04 的 2.35） |
+| `pnpm run build:flatpak`                          | 已通过，产出 `dist-packages/twintaillauncher-cn_2.5.5-cn.3_x86_64.flatpak`（复用 Ubuntu 22.04 容器产物并打包 Debian bookworm indicator/dbusmenu 库；脚本基线检查通过，全部 ELF 最高要求 `GLIBC_2.34`；导入、动态库解析与 12 秒启动冒烟通过） |
 | AUR PKGBUILD 本地生成                             | 已通过（`LOCAL_DEB_DIR` + `SKIP_GIT_FETCH`，包名 `twintaillauncher-cn-bin` / `twintaillauncher-cn` / `twintaillauncher-cn-git`） |
 | 工作流 YAML 语法                                  | 新增 `sync-upstream.yml` 已在 GitHub 实测同步成功                                                                                |
 

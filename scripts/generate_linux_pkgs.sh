@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Usage: generate_linux_pkgs.sh [version] [type]
-#   version — Release tag (e.g. ttl-v2.5.5-cn.2); defaults to package.json version
+#   version — Release tag (e.g. ttl-v2.5.5-cn.3); defaults to package.json version
 #   type    — aur (default)
 #
 # Generates PKGBUILDs for AUR-compatible local packages:
@@ -45,6 +45,9 @@ REPO_NAME="${REPO_URL##*/}"
 case "$TYPE" in
     aur)
         PKGV="${VERSION#ttl-v}"
+        # Arch pkgver cannot contain '-' (e.g. 2.5.5-cn.3 -> 2.5.5.cn.3);
+        # keep the original tag version in _tagver for release URLs.
+        ARCH_PKGVER="${PKGV//-/.}"
         PKGDESC="TTL_Linglong-l - fork launcher for mainland China games"
         DEPENDS="('cairo' 'desktop-file-utils' 'gdk-pixbuf2' 'glib2' 'gtk3' 'hicolor-icon-theme' 'pango' 'webkit2gtk-4.1' 'libappindicator-gtk3' 'libayatana-appindicator' 'mangohud')"
         OPTDEPENDS="('gamemode: Feral Interactive gamemode utility' 'gamescope: ValveSoftware gamescope session utility')"
@@ -55,7 +58,7 @@ case "$TYPE" in
         TEMPLATE_DIR="$SCRIPT_DIR/templates"
 
         echo "VERSION is: $VERSION"
-        echo "PKGVER is: $PKGV"
+        echo "PKGVER is: $ARCH_PKGVER"
 
         # Download debs and calculate checksums
         TMPDIR=$(mktemp -d)
@@ -87,7 +90,8 @@ case "$TYPE" in
 
         # Generate ttl-bin/PKGBUILD
         mkdir -p ttl-bin/
-        sed -e "s/@PKGVER@/$PKGV/g" \
+        sed -e "s/@PKGVER@/$ARCH_PKGVER/g" \
+            -e "s/@TAGVER@/$PKGV/g" \
             -e "s|@REPO_URL@|$REPO_URL|g" \
             -e "s/@PKGDESC@/$PKGDESC/g" \
             -e "s/@DEPENDS@/$DEPENDS/g" \
@@ -100,7 +104,8 @@ case "$TYPE" in
 
         # Generate ttl-stable-src/PKGBUILD
         mkdir -p ttl-stable-src/
-        sed -e "s/@PKGVER@/$PKGV/g" \
+        sed -e "s/@PKGVER@/$ARCH_PKGVER/g" \
+            -e "s/@TAGVER@/$PKGV/g" \
             -e "s|@REPO_URL@|$REPO_URL|g" \
             -e "s/@REPO_NAME@/$REPO_NAME/g" \
             -e "s/@PKGDESC@/$PKGDESC/g" \
