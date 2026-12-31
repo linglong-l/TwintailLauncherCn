@@ -52,11 +52,13 @@ package() {
 }
 EOF
 
+# --nodeps: this step only repacks an already-built deb, so Arch's pacman database
+# is not needed (and archlinux:base-devel has none); depends are still written to .PKGINFO.
 if command -v makepkg >/dev/null 2>&1 && command -v bsdtar >/dev/null 2>&1; then
-    (cd "$WORK" && makepkg --noconfirm --clean)
+    (cd "$WORK" && makepkg --noconfirm --clean --nodeps)
 elif command -v docker >/dev/null 2>&1; then
     docker run --rm -u "$(id -u):$(id -g)" -v "$WORK:/pkg" -w /pkg \
-        archlinux:base-devel makepkg --noconfirm --clean
+        archlinux:base-devel makepkg --noconfirm --clean --nodeps
 else
     echo "error: makepkg + bsdtar or docker is required to build the Arch package" >&2
     exit 1
