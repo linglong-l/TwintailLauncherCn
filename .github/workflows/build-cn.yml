@@ -44,6 +44,13 @@ jobs:
         run: pnpm install
       - name: Build deb and rpm
         run: pnpm tauri build --bundles deb,rpm
+      - name: Collect deb and rpm
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          mkdir -p release-assets
+          cp "src-tauri/target/release/bundle/deb/twintaillauncher-cn_${VERSION}_amd64.deb" release-assets/
+          cp "src-tauri/target/release/bundle/rpm/twintaillauncher-cn-${VERSION}-1.x86_64.rpm" release-assets/
       - name: Build Arch Linux package
         run: |
           VERSION="$(node -p "require('./package.json').version")"
