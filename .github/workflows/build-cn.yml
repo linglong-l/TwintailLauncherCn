@@ -122,7 +122,7 @@ jobs:
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "TAG=${TAG}" >> "$GITHUB_ENV"
           cd release-assets
-          sha256sum twintaillauncher-cn_* > SHA256SUMS
+          sha256sum twintaillauncher-cn* > SHA256SUMS
           {
             echo "TTL_Linglong-l v${VERSION}"
             echo
