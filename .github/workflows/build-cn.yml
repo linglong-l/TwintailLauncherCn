@@ -145,7 +145,15 @@ jobs:
           set -euo pipefail
           NOTES="$RUNNER_TEMP/release-notes.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
+            IMMUTABLE="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.immutable')"
+            if [ "$IMMUTABLE" = "true" ]; then
+              echo "::warning::Release $TAG is published and immutable; assets cannot be replaced" >&2
+              exit 0
+            fi
             gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --draft=false
           else
-            gh release create "$TAG" --title "TTL_Linglong-l v${VERSION}" --notes-file "$NOTES" release-assets/*
+            # Attach every asset while still a draft: immutable releases lock assets on publish.
+            gh release create "$TAG" --draft --title "TTL_Linglong-l v${VERSION}" --notes-file "$NOTES" release-assets/*
+            gh release edit "$TAG" --draft=false
           fi
