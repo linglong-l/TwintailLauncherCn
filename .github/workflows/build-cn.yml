@@ -5,6 +5,11 @@ on:
     tags:
       - 'ttl-v*'
   workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Optional manual release highlights (Markdown); commit changes are appended automatically"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -106,11 +111,16 @@ jobs:
     needs: [build-linux, build-flatpak]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
       - name: Generate SHA256SUMS and release notes
+        env:
+          MANUAL_NOTES: ${{ github.event.inputs.release_notes || '' }}
         run: |
           set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
@@ -121,23 +131,10 @@ jobs:
           fi
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "TAG=${TAG}" >> "$GITHUB_ENV"
-          cd release-assets
-          sha256sum twintaillauncher-cn* > SHA256SUMS
-          {
-            echo "TTL_Linglong-l v${VERSION}"
-            echo
-            echo '## SHA-256'
-            echo
-            echo '```'
-            cat SHA256SUMS
-            echo '```'
-            echo
-            echo '校验命令（与附件置于同一目录）：'
-            echo
-            echo '```sh'
-            echo 'sha256sum -c SHA256SUMS'
-            echo '```'
-          } > "$RUNNER_TEMP/release-notes.md"
+          (cd release-assets && sha256sum twintaillauncher-cn* > SHA256SUMS)
+          printf '%s' "$MANUAL_NOTES" > "$RUNNER_TEMP/manual-notes.md"
+          bash scripts/generate_release_notes.sh \
+            "$VERSION" release-assets/SHA256SUMS "$RUNNER_TEMP/release-notes.md" "$RUNNER_TEMP/manual-notes.md"
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
