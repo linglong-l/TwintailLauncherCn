@@ -36,17 +36,19 @@ fi
 # Locate prebuilt release binary/resources; build them if missing.
 TARGET_TRIPLE="${TARGET_TRIPLE:-x86_64-unknown-linux-gnu}"
 TARGET_DIR="$ROOT/src-tauri/target/$TARGET_TRIPLE/release"
-if [ ! -x "$TARGET_DIR/twintaillauncher-cn" ]; then
-    TARGET_DIR="$ROOT/src-tauri/target/release"
-fi
-if [ ! -x "$TARGET_DIR/twintaillauncher-cn" ]; then
-    echo "Release binary not found; building without bundles..."
-    if [ "$FLATPAK_ARCH" = "x86_64" ]; then
-        pnpm tauri build --no-bundle --target "$TARGET_TRIPLE"
-        TARGET_DIR="$ROOT/src-tauri/target/$TARGET_TRIPLE/release"
-    else
-        pnpm tauri build --no-bundle
+if [ -z "${FLATPAK_BIN:-}" ]; then
+    if [ ! -x "$TARGET_DIR/twintaillauncher-cn" ]; then
         TARGET_DIR="$ROOT/src-tauri/target/release"
+    fi
+    if [ ! -x "$TARGET_DIR/twintaillauncher-cn" ]; then
+        echo "Release binary not found; building without bundles..."
+        if [ "$FLATPAK_ARCH" = "x86_64" ]; then
+            pnpm tauri build --no-bundle --target "$TARGET_TRIPLE"
+            TARGET_DIR="$ROOT/src-tauri/target/$TARGET_TRIPLE/release"
+        else
+            pnpm tauri build --no-bundle
+            TARGET_DIR="$ROOT/src-tauri/target/release"
+        fi
     fi
 fi
 BIN="${FLATPAK_BIN:-$TARGET_DIR/twintaillauncher-cn}"
