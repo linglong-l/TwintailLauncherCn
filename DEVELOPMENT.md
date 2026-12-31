@@ -282,6 +282,7 @@ GitHub/网络失败不会阻断已有本地清单（包括内置国服清单）�
 - 发布包须在 Ubuntu 22.04 LTS（glibc 2.35）环境中构建，并确认包内所有 ELF 的最高 `GLIBC_*` 符号要求不高于 `GLIBC_2.35`；Flatpak bundle 的 `scripts/build_flatpak_bundle.sh` 会自动执行该基线检查（默认 `GLIBC_MAX=2.35`）；
 - 当前仅构建 amd64；`stable-src` AUR 包依赖 GitHub 自动生成的标签源码压缩包，`ttl-bin` 依赖上述 Release 附件；
 - 上游自动发版工作流保持禁用，本 fork 的发版由 `.github/workflows/build-cn.yml` 完成。
+- 仓库启用了 Immutable Releases：发布后资产与标签不可修改/删除，因此工作流先创建草稿 Release、附加全部资产后再发布；已发布 Release 不可再覆盖上传，需发新版本。例外：`ttl-v2.5.5-cn.3` 发布时 `SHA256SUMS` 仅覆盖 deb 与 Flatpak，四个资产的完整 SHA-256 已写在该 Release 说明中。
 
 ### 不提供
 
