@@ -485,7 +485,15 @@
     "title_add": "Add Installation",
     "title_install": "Install Game",
     "use_existing_install": "Use existing install",
-    "used": "Used"
+    "used": "Used",
+    "audio_language": {
+      "label": "Audio Language",
+      "description": "Select the game audio language to download.",
+      "zh_cn": "Simplified Chinese",
+      "en_us": "English",
+      "ja_jp": "Japanese",
+      "ko_kr": "Korean"
+    }
   },
   "launcher_settings": {
     "about": {

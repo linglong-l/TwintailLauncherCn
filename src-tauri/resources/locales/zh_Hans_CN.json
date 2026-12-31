@@ -215,7 +215,8 @@
       "hk4e_cn": "原神",
       "hkrpg_cn": "崩坏：星穹铁道",
       "nap_cn": "绝区零",
-      "bh3_cn": "崩坏3"
+      "bh3_cn": "崩坏3",
+      "hyg_cn": "星布谷地"
     },
     "region": {
       "china": "国服",
@@ -491,7 +492,15 @@
     "title_add": "添加安装",
     "title_install": "安装游戏",
     "use_existing_install": "使用现有安装",
-    "used": "已用"
+    "used": "已用",
+    "audio_language": {
+      "label": "音频语言",
+      "description": "选择要下载的游戏音频语言。",
+      "zh_cn": "简体中文",
+      "en_us": "英语",
+      "ja_jp": "日语",
+      "ko_kr": "韩语"
+    }
   },
   "launcher_settings": {
     "about": {

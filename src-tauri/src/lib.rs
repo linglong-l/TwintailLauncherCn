@@ -248,6 +248,9 @@ pub fn run() {
 
             // Start connection monitor for auto-pause/resume on connectivity changes
             downloading::connection_monitor::start_connection_monitor(handle.clone());
+            // Bundled China manifests are always available locally, even on a
+            // fresh offline start or `--install=` quick launch.
+            crate::utils::repo_manager::ensure_bundled_cn_repository(handle, &data_dir);
             load_manifests(handle, data_dir.clone());
             init_tray(handle).unwrap();
             // Initialize the listeners

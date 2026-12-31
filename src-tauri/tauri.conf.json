@@ -44,13 +44,14 @@
         "desktopTemplate": "../twintaillauncher-cn.desktop"
       }
     },
-    "resources": [
-      "./resources/hkrpg_patch.dll",
-      "./resources/reaper",
-      "./resources/winetricks",
-      "./resources/suspend_start.exe",
-      "./resources/locales/*"
-    ],
+    "resources": {
+      "./resources/hkrpg_patch.dll": "resources/hkrpg_patch.dll",
+      "./resources/reaper": "resources/reaper",
+      "./resources/winetricks": "resources/winetricks",
+      "./resources/suspend_start.exe": "resources/suspend_start.exe",
+      "./resources/locales/*": "resources/locales",
+      "../game-manifests-cn": "resources/game-manifests-cn"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

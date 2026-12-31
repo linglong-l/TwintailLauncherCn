@@ -1,0 +1,14 @@
+{
+  "name": "Official China game manifests",
+  "description": "China game manifests generated from official miHoYo/HoYoverse China launcher APIs for TwintailLauncher.",
+  "maintainers": [
+    "local"
+  ],
+  "manifests": [
+    "hyg_cn.json",
+    "nap_cn.json",
+    "hkrpg_cn.json",
+    "hk4e_cn.json",
+    "bh3_cn.json"
+  ]
+}

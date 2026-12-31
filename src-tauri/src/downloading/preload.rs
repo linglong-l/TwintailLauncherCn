@@ -85,7 +85,15 @@ pub fn run_game_preload<R: Runtime>(
                 "预下载或校验失败（可能是网络、校验或磁盘错误），详情请查看应用日志".to_string();
             let tmp = Arc::new(h5.clone());
 
-            let pmd = picked.metadata.unwrap();
+            let Some(pmd) = picked.metadata.clone() else {
+                log::warn!(
+                    "Cannot start preload: manifest for {} has no preload metadata",
+                    install.name
+                );
+                return QueueJobOutcome::Failed(Some(
+                    "当前清单没有可用的预下载数据".to_string(),
+                ));
+            };
             log::info!(
                 "Starting game preload for \"{}\" ({})",
                 install.name,
@@ -146,7 +154,15 @@ pub fn run_game_preload<R: Runtime>(
                     h5.emit("preload_complete", ()).unwrap();
                 }
                 "DOWNLOAD_MODE_CHUNK" => {
-                    let pg = picked.game.unwrap();
+                    let Some(pg) = picked.game.clone() else {
+                        log::warn!(
+                            "Cannot start preload: manifest for {} has no preload game files",
+                            install.name
+                        );
+                        return QueueJobOutcome::Failed(Some(
+                            "当前预下载清单缺少游戏文件".to_string(),
+                        ));
+                    };
                     let urls = pg
                         .diff
                         .into_iter()
@@ -293,7 +309,15 @@ pub fn run_game_preload<R: Runtime>(
                     }
                 }
                 "DOWNLOAD_MODE_RAW" => {
-                    let pg = picked.game.unwrap();
+                    let Some(pg) = picked.game.clone() else {
+                        log::warn!(
+                            "Cannot start preload: manifest for {} has no preload game files",
+                            install.name
+                        );
+                        return QueueJobOutcome::Failed(Some(
+                            "当前预下载清单缺少游戏文件".to_string(),
+                        ));
+                    };
                     let urls = pg
                         .diff
                         .iter()

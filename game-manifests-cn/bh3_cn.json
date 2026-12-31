@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "display_name": "HonkaiImpact 3rd (China)",
+  "biz": "bh3_cn",
+  "latest_version": "9.2.0",
+  "game_versions": [
+    {
+      "metadata": {
+        "versioned_name": "HonkaiImpact 3rd 9.2.0 (China)",
+        "version": "9.2.0",
+        "download_mode": "DOWNLOAD_MODE_CHUNK",
+        "game_hash": "",
+        "index_file": "",
+        "res_list_url": "https://autopatchcn.bh3.com/ptpublic/rel/chunk/chunks/cxi8tkx5vdog/20261120/9.2.0/6GhYtIQmPLGm",
+        "diff_list_url": {
+          "game": "",
+          "en_us": "",
+          "zh_cn": "",
+          "ja_jp": "",
+          "ko_kr": ""
+        }
+      },
+      "assets": {
+        "game_icon": "https://launcher-webstatic.mihoyo.com/launcher-public/2024/12/18/fdc95c839e7c750d41e1c208d8cf1223_156217938794052481.png",
+        "game_background": "https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/19/4b4a24cc30a0314950993c530da7ce6f_467818941863662227.webp",
+        "game_live_background": "https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/19/f2ba59e6544dac6086e426fdbaed13f5_7283453876625696207.webm"
+      },
+      "game": {
+        "full": [
+          {
+            "file_url": "https://autopatchcn.bh3.com/ptpublic/rel/chunk/manifests/cxi8tkx5vdog/20261120/9.2.0/6GhYtIQmPLGm/manifest_3bd170bd71459d08_088e8629b4b8bc21d5a201a628f75545",
+            "compressed_size": "31553208152",
+            "decompressed_size": "34622342371",
+            "file_hash": "088e8629b4b8bc21d5a201a628f75545",
+            "file_path": "https://autopatchcn.bh3.com/ptpublic/rel/chunk/chunks/cxi8tkx5vdog/20261120/9.2.0/6GhYtIQmPLGm",
+            "region_code": ""
+          },
+          {
+            "file_url": "https://autopatchcn.bh3.com/ptpublic/rel/chunk/manifests/cxi8tkx5vdog/20261120/9.2.0/6GhYtIQmPLGm/manifest_0bfe7362e4240e55_dee7a377dec0f0c8257bf72518ee3530",
+            "compressed_size": "878652466",
+            "decompressed_size": "1539440709",
+            "file_hash": "dee7a377dec0f0c8257bf72518ee3530",
+            "file_path": "https://autopatchcn.bh3.com/ptpublic/rel/chunk/chunks/cxi8tkx5vdog/20261120/9.2.0/6GhYtIQmPLGm",
+            "region_code": ""
+          }
+        ],
+        "diff": []
+      },
+      "audio": {
+        "full": [],
+        "diff": []
+      }
+    }
+  ],
+  "paths": {
+    "audio_pkg_res_dir": "",
+    "exe_filename": "BH3.exe",
+    "installation_dir": "Honkai Impact 3rd Game",
+    "screenshot_dir": "ScreenShot",
+    "screenshot_dir_relative_to": "game_dir"
+  },
+  "assets": {
+    "game_icon": "https://launcher-webstatic.mihoyo.com/launcher-public/2024/12/18/fdc95c839e7c750d41e1c208d8cf1223_156217938794052481.png",
+    "game_background": "https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/19/4b4a24cc30a0314950993c530da7ce6f_467818941863662227.webp",
+    "game_live_background": "https://launcher-webstatic.mihoyo.com/launcher-public/2026/11/19/f2ba59e6544dac6086e426fdbaed13f5_7283453876625696207.webm"
+  },
+  "telemetry_hosts": [],
+  "extra": {
+    "fps_unlock_options": [
+      "72",
+      "90",
+      "120",
+      "144",
+      "165",
+      "180",
+      "240",
+      "360"
+    ],
+    "graphics_api_options": {
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "name": ""
+        }
+      ]
+    },
+    "switches": {
+      "fps_unlocker": true,
+      "jadeite": false,
+      "xxmi": true,
+      "graphics_api": false
+    },
+    "compat_overrides": {
+      "install_to_prefix": false,
+      "disable_protonfixes": true,
+      "protonfixes_id": "",
+      "protonfixes_store": "",
+      "stub_wintrust": false,
+      "block_first_req": false,
+      "proton_compat_config": [
+        "noxalia"
+      ],
+      "override_runner": {
+        "linux": {
+          "enabled": true,
+          "runner_version": "10.0-20260420-proton-twintail"
+        },
+        "macos": {
+          "enabled": false,
+          "runner_version": ""
+        }
+      },
+      "min_runner_versions": [],
+      "winetricks_verbs": []
+    },
+    "steam_import_config": {
+      "enabled": true,
+      "steam_appid_txt": "",
+      "steam_api_dll": "BH3_Data/Plugins/steam_api64.dll"
+    },
+    "preload": {}
+  }
+}

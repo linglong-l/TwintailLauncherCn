@@ -20,7 +20,10 @@
     "buttons": {
       "i_understand": "我瞭解了",
       "ok": "確定",
-      "restart_now": "立即重新啟動"
+      "restart_now": "立即重新啟動",
+      "cancel": "取消",
+      "direct_download": "直連下載",
+      "mirror_download": "使用鏡像"
     },
     "cmd_exec_critical": "執行 cmd 輔助命令失敗！出現了嚴重問題",
     "cmd_exec_failed": "執行 cmd 輔助命令失敗！請重試",
@@ -140,7 +143,10 @@
     "xxmi_folder_not_found": "XXMI 未下載或資料夾結構損壞！無法打開資料夾",
     "xxmi_run_critical": "運行 XXMI 失敗！出現了嚴重問題",
     "xxmi_run_failed": "運行 XXMI 失敗！請重試並確保已啟用\"注入 XXMI\"！",
-    "xxmi_run_retry": "運行 XXMI 失敗！請稍後重試！"
+    "xxmi_run_retry": "運行 XXMI 失敗！請稍後重試！",
+    "manifest_source_mismatch": "此安裝的清單並非來自預期儲存庫。為避免國際服與國服資料混用，已阻止下載、更新、修復與預先下載。",
+    "mirror_confirm": "將透過第三方鏡像 {mirror} 下載 {target}。此鏡像由你自行設定，並非本專案提供或營運，請確認可信後繼續；選擇取消將取消本次下載，逾時則改用直連。",
+    "repo_sync_failed": "同步清單儲存庫失敗！\n{error}"
   },
   "downloads_page": {
     "clear_all": "全部清除",
@@ -181,11 +187,14 @@
       "downloading": "下載中",
       "failed": "失敗",
       "paused": "已暫停",
-      "queued": "等候中"
+      "queued": "等候中",
+      "cancelled": "已取消"
     },
     "title": "下載管理器",
     "validating": "正在校驗",
-    "verifying": "正在驗證"
+    "verifying": "正在驗證",
+    "no_error_detail": "未記錄失敗詳情，請查看應用程式記錄。",
+    "view_reason": "查看原因"
   },
   "game_button": {
     "install": "安裝",
@@ -206,7 +215,12 @@
       "hk4e_cn": "原神",
       "hkrpg_cn": "崩壞：星穹鐵道",
       "nap_cn": "絕區零",
-      "bh3_cn": "崩壞3"
+      "bh3_cn": "崩壞3",
+      "hyg_cn": "星布谷地"
+    },
+    "region": {
+      "china": "國服",
+      "global": "國際服"
     }
   },
   "game_settings": {
@@ -478,7 +492,15 @@
     "title_add": "加入安裝",
     "title_install": "安裝遊戲",
     "use_existing_install": "使用現有安裝",
-    "used": "已用"
+    "used": "已用",
+    "audio_language": {
+      "label": "音訊語言",
+      "description": "選擇要下載的遊戲音訊語言。",
+      "zh_cn": "簡體中文",
+      "en_us": "英語",
+      "ja_jp": "日語",
+      "ko_kr": "韓語"
+    }
   },
   "launcher_settings": {
     "about": {
@@ -529,7 +551,13 @@
         "label": "遊戲啟動後行為",
         "minimize": "最小化到系統托盤"
       },
-      "title": "一般選項"
+      "title": "一般選項",
+      "github_mirror": {
+        "label": "GitHub 鏡像前綴",
+        "description": "用於加速 GitHub 下載的前綴，由你自行填寫；留空即停用鏡像並始終直連。",
+        "help": "此前綴會替換 https://github.com。本專案不提供鏡像。每次經鏡像下載前都會先通知並詢問。",
+        "disable": "停用鏡像"
+      }
     },
     "linux": {
       "debug_title": "幫助與調試",

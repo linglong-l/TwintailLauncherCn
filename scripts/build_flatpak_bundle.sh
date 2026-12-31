@@ -58,6 +58,10 @@ if [ ! -x "$BIN" ] || [ -z "$RES_DIR" ]; then
     echo "error: missing release binary or resources under $TARGET_DIR" >&2
     exit 1
 fi
+if [ ! -f "$RES_DIR/game-manifests-cn/repository.json" ]; then
+    echo "error: bundled China manifests are missing under $RES_DIR/game-manifests-cn" >&2
+    exit 1
+fi
 if ! flatpak info "$RUNTIME" >/dev/null 2>&1; then
     echo "error: Flatpak runtime '$RUNTIME' is not installed. Install it with: flatpak install $RUNTIME" >&2
     exit 1
@@ -113,6 +117,8 @@ install -Dm644 "$RES_DIR/hkrpg_patch.dll" "$BUILD_DIR/files/lib/twintaillauncher
 install -Dm644 "$RES_DIR/suspend_start.exe" "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/suspend_start.exe"
 mkdir -p "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/locales"
 cp -r "$RES_DIR/locales/." "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/locales/"
+mkdir -p "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/game-manifests-cn"
+cp -r "$RES_DIR/game-manifests-cn/." "$BUILD_DIR/files/lib/twintaillauncher-cn/resources/game-manifests-cn/"
 
 for lib in "${APPINDICATOR_LIBS[@]}"; do
     if ! lib_src="$(find_appindicator_lib "$lib")"; then
@@ -174,7 +180,6 @@ flatpak build-finish "$BUILD_DIR" \
     --allow=devel \
     --allow=multiarch \
     --allow=per-app-dev-shm \
-    --filesystem=~/.local/twintaillauncher-cn/game-manifests-cn:ro \
     --filesystem=/media \
     --filesystem=/run/media \
     --filesystem=/mnt \

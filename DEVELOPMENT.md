@@ -47,6 +47,9 @@ pnpm run build:linux                              # 构建 Linux deb / rpm
 pnpm run build:native                             # 按当前系统构建
 pnpm run build:flatpak                            # 生成 Flatpak .flatpak bundle
 pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本地目录
+
+python3 scripts/generate_cn_manifests.py --output game-manifests-cn  # 在线生成内置国服清单（GitHub 全局基线 + 官方国服 API）
+python3 scripts/generate_cn_manifests.py --cache-dir /path/to/cache --output game-manifests-cn  # 网络不可用时回退本地缓存
 ```
 
 ## 构建注意事项
@@ -92,10 +95,12 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
   - `system_tray.rs`：托盘菜单。
   - `mod.rs`：通用工具、数据目录覆盖、资源目录解析、清单来源校验等。
 - `scripts/`：
+  - `generate_cn_manifests.py`：在线生成 `game-manifests-cn/`；全局 `extra` 基线从 GitHub `TwintailTeam/game-manifests`（默认 raw URL，可用 `--global-manifests-base-url` 指定 HTTPS 地址）拉取，国服数据来自官方国服 HYP/下载器 API；请求优先走网络，失败时回退 `--cache-dir`（默认 `.cache/cn`）本地缓存；网络和缓存均不可用时保留现有 `game-manifests-cn/` 内置清单。生成结果校验不含 `file://` 或非 HTTPS 数据地址。
   - `generate_linux_pkgs.sh`：生成 AUR 兼容 PKGBUILD。
   - `build_flatpak_bundle.sh`：使用已构建 Tauri 产物生成单文件 Flatpak bundle。
   - `sync_locales.sh`：上游遗留的翻译同步脚本（对应已禁用的 `sync-locales.yml`）。
   - `templates/`：PKGBUILD 模板。
+- `game-manifests-cn/`：随仓库及所有分发包内置的国服清单与 `repository.json`。
 - `flatpak/`：Flatpak manifest、desktop 与 metainfo 文件。
 - `.github/workflows/`：
   - `sync-upstream.yml`：本 fork 的上游镜像分支自动同步工作流（活跃）。
@@ -104,38 +109,45 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 ## 启动流程与清单同步
 
 1. Rust 侧初始化数据库、日志和数据目录。
-2. 前端加载完成后调用 `frontend_ready` 命令，标记对话框能力可用。
-3. 前端调用 `sync_startup_repositories` 命令；后端依次同步：
+2. 启动阶段在任何 GitHub 网络请求之前调用 `ensure_bundled_cn_repository()`，把内置国服清单静态同步到数据目录并随 `load_manifests` 加载；即使全新离线启动或 `--install=` 快速启动，国服清单也始终存在。
+3. 前端加载完成后调用 `frontend_ready` 命令，标记对话框能力可用。
+4. 前端调用 `sync_startup_repositories` 命令；后端先同步内置国服清单并加载，再同步：
    - 官方游戏清单仓库 `TwintailTeam/game-manifests`
-   - 国服清单仓库 `local/game-manifests-cn`（来源路径见下节）
    - Linux 兼容性/运行器仓库 `TwintailTeam/runner-manifests`
-4. 每次克隆/拉取都通过 `mirror_prompt` 询问镜像选择，镜像失败自动回退直连；取消则跳过对应仓库更新。
-5. 同步完成后调用 `load_manifests` 从数据目录加载所有仓库的 `repository.json` 与清单文件。
+5. 需要克隆/拉取 GitHub 仓库时通过 `mirror_prompt` 询问镜像选择，镜像失败自动回退直连；取消则跳过对应仓库更新。国服清单来自内置/本地静态目录，不触发镜像询问。
+6. 同步完成后再次调用 `load_manifests` 从数据目录加载所有仓库的 `repository.json` 与清单文件。
 
-仓库同步使用 `DownloadError` 汇总失败阶段与原因，并以对话框展示具体错误。已有仓库的 `origin` 会保持规范 GitHub URL，避免把镜像地址持久化。
+GitHub/网络失败不会阻断已有本地清单（包括内置国服清单）的加载：若国服清单可用且已加载到内存，`sync_startup_repositories` 记录警告并返回成功，避免用户因无法连接 GitHub 无法启动；已克隆的官方/兼容性仓库仍作为本地缓存继续加载。只有国服清单也不可用等致命情况才返回 `DownloadError` 并通过对话框展示。已有仓库的 `origin` 会保持规范 GitHub URL，避免把镜像地址持久化。
 
 分支约定：
 
 - 官方清单仓库：release 构建拉取 `main`，debug 构建拉取 `next`（`manifest_branch()`）；首次克隆时 release 走默认分支、debug 显式指定 `next`。
-- 国服清单仓库：固定 `cn` 分支（`CN_MANIFESTS_BRANCH`）。
-- 国服源是本地路径而非 GitHub URL，因此 `would_mirror()` 为 false，不会触发镜像询问，也不会被改写。
+- 国服清单：以随包静态目录为准同步到数据目录，不要求 `.git` 或 `origin` remote；若用户目录中仍有旧版 `.git` 克隆，只尽力更新后由静态文件覆盖。
+- 国服源是本地/内置路径而非 GitHub URL，因此 `would_mirror()` 为 false，不会触发镜像询问，也不会被改写。
 
 `load_manifests` 顺带处理废弃 Runner 的迁移下载：仅在前端已就绪或未配置镜像时执行，否则记日志延后，避免启动阶段弹窗丢失。
 
 ## 国服清单接入
 
-国服清单仓库当前是独立仓库，不在本仓库内；本分支通过以下规则读取：
+国服清单已随本仓库（`game-manifests-cn/`）及全部分发包内置，由 `scripts/generate_cn_manifests.py` 从官方国服 HYP combo/basic/games 与 CN 下载器 build/patch API 生成；不得手工伪造版本、URL、校验和、大小、语言或名称。
 
-- 来源解析优先级：
+- 来源解析优先级（`repo_manager::cn_manifests_source`）：
   1. 环境变量 `TTL_CN_MANIFESTS_PATH`
-  2. 默认路径 `$HOME/.local/twintaillauncher-cn/game-manifests-cn`
-- 旧默认路径 `$HOME/GitProjects/game-manifests-cn` 不再使用；已有仓库需移动，或通过 `TTL_CN_MANIFESTS_PATH` 指定原位置。
+  2. 内置资源目录 `<resources>/game-manifests-cn`（`resources_dir(app)`，兼容 `resources` 与 `build/resources`）
+  3. 旧版外部目录 `$HOME/.local/twintaillauncher-cn/game-manifests-cn`
+- 旧默认路径 `$HOME/GitProjects/game-manifests-cn` 不再使用；已有外部仓库可用 `TTL_CN_MANIFESTS_PATH` 指定。
 - 源目录必须包含 `repository.json`，否则视为不可用。
-- 同步使用的分支为 `cn`。
-- 运行时仓库 ID 固定为 `local/game-manifests-cn`，克隆到数据目录下的 `manifests/local/game-manifests-cn`。
-- 当前国服清单仓库包含：
-  - `hk4e_cn.json`：原神国服，`biz=hk4e_cn`，`exe_filename=YuanShen.exe`
-  - `hkrpg_cn.json`：星铁国服，`biz=hkrpg_cn`，`exe_filename=StarRail.exe`
+- 同步采用静态文件复制（原子覆盖 `repository.json` 与 `repository.json` 中列出的清单），写入数据目录 `manifests/local/game-manifests-cn`，不依赖 `.git` 或 `origin` remote。运行时仓库 ID 固定为 `local/game-manifests-cn`。
+- 当前国服清单包含：
+  - `hyg_cn.json`：星布谷地国服，`exe_filename=PetitPlanet.exe`，版本 `1.0.0`
+  - `nap_cn.json`：绝区零国服，`exe_filename=ZenlessZoneZero.exe`，版本 `3.4.0`
+  - `hkrpg_cn.json`：星铁国服，`exe_filename=StarRail.exe`，版本 `4.8.0`
+  - `hk4e_cn.json`：原神国服，`exe_filename=YuanShen.exe`，版本 `7.3.0`
+  - `bh3_cn.json`：崩坏3国服，`exe_filename=BH3.exe`，版本 `9.2.0`
+  - 官方无 build 数据的 `abc_cn` 会被脚本跳过。
+- 游戏参数约定：`*_cn` 默认 `audio_lang=zh-cn`、`region_code=cn_official`；国服 `extra.preload` 固定为 `{}`，`telemetry_hosts` 为空数组，`FullAudioFile.region_code` 为 `""`。
+- 清单 `extra` 以 GitHub `TwintailTeam/game-manifests` 的真实上游全球清单为基线（在线拉取；网络不可用时依次回退 `--cache-dir` 缓存与现有内置清单中的真实 `extra`），仅把 `preload` 置空。
+- 官方 CN combo 的 `pre_download` 均为 `null`，因此不生成预下载数据；旧版本完整清单官方未提供时不伪造，仅保留最新版本与真实可用的 patch diff。
 
 同源校验（`utils::install_manifest_source_ok`）：
 
@@ -143,7 +155,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - 国服（`*_cn`）安装只接受仓库 ID 为 `local/game-manifests-cn` 的清单，且清单文件名必须为 `<biz>.json`（例如 `hk4e_cn.json`）。
 - 下载、更新、修复、预下载等维护入口遇到不匹配时拒绝执行并弹窗。
 
-国服启动适配包括：`yuanshen.exe -> gimi`、`starrail.exe -> srmi`；国服引擎日志目录支持原神 `output_log.txt` 与星铁 `Player.log`；Discord RPC 图标按 `hk4e_icon` / `hkrpg_icon` 区分。
+国服启动适配包括：`yuanshen.exe -> gimi`、`starrail.exe -> srmi` 等；国服引擎日志目录支持原神 `output_log.txt` 与星铁 `Player.log`；Discord RPC 图标按 `hk4e_icon` / `hkrpg_icon` 区分。
 
 ## 镜像与下载策略
 
@@ -184,7 +196,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - `QueueJobView` 带 `error` 字段；下载页失败项提供“查看原因”按钮，展示后端返回的具体失败阶段与原因。
 - Runner 与 Extras 下载注册取消 token；队列激活其他任务时可以中断当前任务。
 - 队列最大并发数为 1（`lib.rs` 以 `start_download_queue_worker(handle, 1, ...)` 启动）；`QueueCommand::SetMaxConcurrent` 已实现但当前没有调用方。操作队列时需注意取消/暂停状态与 token 配合。
-- 断网自动暂停/恢复（`downloading/connection_monitor.rs`）：后台线程每 5 秒探测 `store.steampowered.com`、`one.one.one.one`、`twintaillauncher.app`，连续 3 次失败（约 15 秒）后调用 `queue.auto_pause()` 并广播 `connection_status=offline`；恢复在线且暂停是由断网触发（`auto_paused`）时自动 `auto_resume()` 并广播 `online`。用户手动暂停不会被自动恢复。
+- 断网自动暂停/恢复（`downloading/connection_monitor.rs`）：后台线程每 5 秒并发探测连通性端点，优先国服/国内可达端点 `autopatchcn.yuanshen.com`、`hyp-api.mihoyo.com`、`api-takumi.mihoyo.com`，再回退 `store.steampowered.com`、`one.one.one.one`、`twintaillauncher.app`；单端点探测超时 6 秒，HTTP 200/204/405 均视为可达，快速成功时立即中止其余探测。连续 3 次失败（约 15 秒）后调用 `queue.auto_pause()` 并广播 `connection_status=offline`；恢复在线且暂停是由断网触发（`auto_paused`）时自动 `auto_resume()` 并广播 `online`。用户手动暂停不会被自动恢复。
 
 ## 数据目录与单实例
 
@@ -216,7 +228,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 | 变量                               | 作用                                                                        |
 | ---------------------------------- | --------------------------------------------------------------------------- |
 | `TWINTAIL_DATA_DIR`                | 覆盖数据目录（命令行 `--data-dir` 优先）                                    |
-| `TTL_CN_MANIFESTS_PATH`            | 指定国服清单源目录（默认 `~/.local/twintaillauncher-cn/game-manifests-cn`） |
+| `TTL_CN_MANIFESTS_PATH`            | 覆盖国服清单源目录（优先于内置 `resources/game-manifests-cn` 与旧默认目录） |
 | `TTL_DEBUG`                        | release 构建下把日志级别提升到 `Debug`                                      |
 | `TTL_BYPASS_NVIDIA_FIXES`          | 设置后跳过启动时的 NVIDIA DMA 渲染禁用（`utils::gpu::fuck_nvidia`）         |
 | `FLATPAK_APPINDICATOR_LIBS_DIR`    | Flatpak 打包脚本的 indicator/dbusmenu 运行库来源目录                        |
@@ -233,7 +245,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 - deb 将 `twintaillauncher-cn.desktop` 安装到 `/usr/share/applications/`；rpm 通过 `desktopTemplate` 使用同一文件；产物为 `twintaillauncher-cn_<version>_amd64.deb` 与 `twintaillauncher-cn-<version>-1.x86_64.rpm`，二进制位于 `/usr/bin/twintaillauncher-cn`，图标名为 `twintaillauncher-cn.png`，资源位于 `/usr/lib/twintaillauncher-cn/resources/`。
 - `identifier` 保持 `twintaillauncher`，默认数据目录与日志文件名不迁移。
 - 构建环境兼容性：上游 Linux 发布在 `ubuntu-22.04` / `ubuntu-22.04-arm`（glibc 2.35）上构建，本 fork 以 Ubuntu 22.04 LTS（glibc 2.35）作为发布基线。`pnpm run build:linux` 使用宿主工具链；在 Fedora 45（glibc 2.44）直接构建会要求 `GLIBC_2.44`。发布用 deb/rpm 在 Ubuntu 22.04 LTS 容器中构建，产物二进制最高要求 `GLIBC_2.34`（不高于 Ubuntu 22.04 LTS 的 glibc 2.35）。
-- 资源通过 `tauri.conf.json` 的 `bundle.resources` 打包，运行时应通过 `utils::resources_dir()` 查找。
+- 资源通过 `tauri.conf.json` 的 `bundle.resources`（Map 形式）打包，包含 `resources/game-manifests-cn/`、`resources/locales/`、`reaper`、`winetricks` 等；deb/rpm 包内均位于 `/usr/lib/twintaillauncher-cn/resources/`，运行时应通过 `utils::resources_dir()` 查找。已通过本地构建 deb/rpm 并检查包内 `game-manifests-cn/repository.json` 及 5 个清单文件存在。
 
 ### Flatpak bundle
 
@@ -248,7 +260,8 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
   - 脚本在打包前会扫描包内全部 ELF 的 `GLIBC_*` 符号版本；若最高要求超过 `GLIBC_MAX`（默认 `2.35`，即 Ubuntu 22.04 LTS 基线）则直接失败。不要通过提高 `GLIBC_MAX` 绕过发布基线检查。
 - Flatpak 内二进制为 `/app/bin/twintaillauncher-cn`，资源位于 `/app/lib/twintaillauncher-cn/resources/`，`--command` 为 `twintaillauncher-cn`；desktop 的 `Icon` 仍按应用 ID `io.github.linglong_l.TwintailLauncherCn` 命名。
 - `flatpak/io.github.linglong_l.TwintailLauncherCn.yml` 是供有 SDK 环境时从源码构建的 manifest；源码 URL 固定为 `https://github.com/linglong-l/TwintailLauncherCn.git` 的 `cn-linglongl` 分支。
-- 沙箱权限包含 `--device=all`、网络、音频、`/media`、`/mnt`、Steam 目录、MangoHud、Gamescope 与 `~/.local/twintaillauncher-cn/game-manifests-cn:ro` 等；不是面向 Flathub 的强沙箱配置，也不提交 Flathub。
+- 国服清单已打包进 Flatpak 的 `/app/lib/twintaillauncher-cn/resources/game-manifests-cn/`，不再挂载或依赖宿主 `~/.local/twintaillauncher-cn/game-manifests-cn`。Tauri `bundle.resources` 使用 Map 将 `../game-manifests-cn` 映射到 `resources/game-manifests-cn`，避免 `../` 被改写为 `_up_`；`scripts/build_flatpak_bundle.sh` 与 Flatpak YAML 同步复制该目录，并在构建脚本中校验 `game-manifests-cn/repository.json` 存在。
+- 沙箱权限包含 `--device=all`、网络、音频、`/media`、`/mnt`、Steam 目录、MangoHud、Gamescope 等；不是面向 Flathub 的强沙箱配置，也不提交 Flathub。
 - 已验证 bundle 构建、导入、文件布局（`/app/bin/twintaillauncher-cn`、`/app/lib/twintaillauncher-cn/resources/`、`command=twintaillauncher-cn`）、运行时动态库解析，以及 `org.gnome.Platform//50` 内 12 秒启动冒烟通过；完整 GUI 交互与游戏启动回归仍待补做。
 
 ### AUR / PKGBUILD
@@ -297,7 +310,7 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 | 检查                                              | 结果                                                                                                                             |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | 22 passed / 0 failed                                                                                                             |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | 31 passed / 0 failed                                                                                                             |
 | `pnpm test:frontend`                              | 6 passed / 0 failed                                                                                                              |
 | `pnpm run build`                                  | 通过（仍有既有 chunk 体积与动态导入提示）                                                                                        |
 | `pnpm run build:linux`                            | Ubuntu 22.04 LTS 容器（glibc 2.35）中已通过，产出 `twintaillauncher-cn_2.5.5-cn.2_amd64.deb` / `twintaillauncher-cn-2.5.5-cn.2-1.x86_64.rpm`；包内全部 ELF 最高要求 `GLIBC_2.34`（≤ Ubuntu 22.04 的 2.35） |
@@ -330,8 +343,8 @@ pnpm run generate:aur                             # 生成 AUR PKGBUILD 到本�
 
 - **界面空白 / 加载本地构建产物**：确认使用 `pnpm tauri build` 而不是裸 `cargo build --release`；前者会启用 `custom-protocol`。
 - **界面显示 i18n key 或语言列表为空**：检查 `resources/locales` / `build/resources/locales` 是否随二进制存在，`settings.rs` 会按两处回退查找。
-- **游戏列表为空或游戏信息加载失败**：确认官方仓库和国服仓库都已同步，且后者能从 `TTL_CN_MANIFESTS_PATH` 或 `~/.local/twintaillauncher-cn/game-manifests-cn` 找到 `repository.json`。
-- **国服条目缺失**：查看日志中 `CN manifests repository not found; skipping China manifests`；补齐国服清单目录后重启应用。
+- **游戏列表为空或游戏信息加载失败**：确认官方仓库已同步，且国服内置资源 `resources/game-manifests-cn/repository.json` 存在，或 `TTL_CN_MANIFESTS_PATH` 指向有效目录。
+- **国服条目缺失**：查看日志中 `CN manifests source not found; skipping China manifests`；确认安装包/构建产物包含 `resources/game-manifests-cn`，或在开发环境重新运行 `scripts/generate_cn_manifests.py` 并重新构建。
 - **镜像卡住无进度**：下载策略会日志记录镜像失败原因并回退直连；在设置中清空前缀可完全禁用镜像。
 - **启动失败退出码 127**：确认 release 产物旁存在 `resources/reaper` 或 `build/resources/reaper`；本 fork 已统一通过 `utils::resources_dir()` 查找并会在缺失时弹窗。
 - **日志位置**：默认 `~/.local/share/twintaillauncher/logs/twintaillauncher.log`；使用 `--data-dir` 时位于 `<data-dir>/logs/twintaillauncher.log`。

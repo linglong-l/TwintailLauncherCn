@@ -19,14 +19,13 @@ use crate::utils::shortcuts::remove_desktop_shortcut;
 use crate::utils::{
     apply_xxmi_tweaks, copy_dir_all, extract_authkey_from_content, extract_pullurl_from_content,
     get_engine_log_from_game, get_mi_path_from_game,
-    models::{AddInstallRsp, DownloadSizesRsp, GameVersion, LauncherInstall, ResumeStatesRsp},
+    models::{AddInstallRsp, DownloadSizesRsp, LauncherInstall, ResumeStatesRsp},
     show_dialog_with_callback,
 };
 use fischl::utils::is_process_running;
 use fischl::utils::prettify_bytes;
 use sqlx::types::Json;
 use std::fs;
-use std::ops::Add;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -82,6 +81,38 @@ pub fn get_install_by_id<R: Runtime>(app: AppHandle<R>, id: String) -> Option<La
     get_install_info_by_id(&app, id)
 }
 
+fn parse_size(value: &str) -> u64 {
+    value.trim().parse::<u64>().unwrap_or(0)
+}
+
+fn audio_decompressed_size(audio: &[crate::utils::models::FullAudioFile], lang: &str) -> u64 {
+    audio
+        .iter()
+        .filter(|entry| entry.language == lang)
+        .map(|entry| parse_size(&entry.decompressed_size))
+        .sum()
+}
+
+fn default_install_options(biz: &str, audio_lang: &str, region_code: &str) -> (String, String) {
+    let is_cn = biz.ends_with("_cn");
+    let audio = if audio_lang.trim().is_empty() {
+        if is_cn { "zh-cn" } else { "en-us" }.to_string()
+    } else {
+        audio_lang.trim().to_string()
+    };
+    let region = if region_code.trim().is_empty() {
+        if is_cn {
+            "cn_official"
+        } else {
+            "glb_official"
+        }
+        .to_string()
+    } else {
+        region_code.trim().to_string()
+    };
+    (audio, region)
+}
+
 #[allow(unused_mut, unused_variables)]
 #[tauri::command]
 pub fn add_install<R: Runtime>(
@@ -121,16 +152,34 @@ pub fn add_install<R: Runtime>(
     {
         None
     } else {
-        let gs = get_settings(&app).unwrap();
+        let Some(gs) = get_settings(&app) else {
+            log::error!("Cannot add install: global settings are unavailable");
+            return None;
+        };
         let cuid = uuid::Uuid::now_v7().to_string();
         let m = manifest_id + ".json";
-        let dbm = get_manifest_info_by_filename(&app, m.clone()).unwrap();
-        let gm = get_manifest(&app, m.clone()).unwrap();
-        let g = gm
+        let Some(dbm) = get_manifest_info_by_filename(&app, m.clone()) else {
+            log::error!("Cannot add install: manifest {} is not registered", m);
+            return None;
+        };
+        let Some(gm) = get_manifest(&app, m.clone()) else {
+            log::error!("Cannot add install: manifest {} is not loaded", m);
+            return None;
+        };
+        let Some(g) = gm
             .game_versions
             .iter()
             .find(|e| e.metadata.version == version)
-            .unwrap();
+        else {
+            log::error!(
+                "Cannot add install: manifest {} has no version {}",
+                m,
+                version
+            );
+            return None;
+        };
+        let (audio_lang, region_code) =
+            default_install_options(&gm.biz, &audio_lang, &region_code);
 
         // Prevent duplicate: check if any existing install for this manifest has an active/queued download job
         if !skip_game_dl {
@@ -175,7 +224,7 @@ pub fn add_install<R: Runtime>(
         } else {
             Path::new(directory.as_str()).join(cuid.clone())
         };
-        directory = install_location.to_str().unwrap().to_string();
+        directory = install_location.to_string_lossy().to_string();
 
         if gm.extra.steam_import_config.enabled && skip_game_dl {
             if !gm.extra.steam_import_config.steam_api_dll.is_empty() {
@@ -206,7 +255,7 @@ pub fn add_install<R: Runtime>(
             let wine = Path::new(gs.default_runner_path.as_str());
             let dxvk = Path::new(gs.default_dxvk_path.as_str());
             let prefix_loc = Path::new(&runner_prefix).join(cuid.clone());
-            runner_prefix = prefix_loc.to_str().unwrap().to_string();
+            runner_prefix = prefix_loc.to_string_lossy().to_string();
 
             // Remove prefix just in case
             if prefix_loc.exists() {
@@ -215,13 +264,11 @@ pub fn add_install<R: Runtime>(
 
             runner_path = wine
                 .join(runner_version.clone())
-                .to_str()
-                .unwrap()
+                .to_string_lossy()
                 .to_string();
             dxvk_path = dxvk
                 .join(dxvk_version.clone())
-                .to_str()
-                .unwrap()
+                .to_string_lossy()
                 .to_string();
 
             if !Path::exists(runner_path.as_ref()) {
@@ -246,15 +293,21 @@ pub fn add_install<R: Runtime>(
                     .join("Program Files")
                     .join(cuid.clone());
                 if !install_location.exists() {
-                    fs::create_dir_all(&install_location).unwrap();
+                    if let Err(e) = fs::create_dir_all(&install_location) {
+                        log::error!(
+                            "Failed to create install prefix directory {}: {}",
+                            install_location.display(),
+                            e
+                        );
+                        return None;
+                    }
                 }
-                directory = install_location.to_str().unwrap().to_string();
+                directory = install_location.to_string_lossy().to_string();
             }
             if co.override_runner.linux.enabled {
                 runner_path = wine
                     .join(co.override_runner.linux.runner_version.clone())
-                    .to_str()
-                    .unwrap()
+                    .to_string_lossy()
                     .to_string();
                 runpp = Arc::new(runner_path.clone());
                 runv = Arc::new(co.override_runner.linux.runner_version.clone());
@@ -331,7 +384,7 @@ pub fn add_install<R: Runtime>(
                                 &app,
                                 runv.to_string(),
                                 false,
-                                rp.to_str().unwrap().to_string(),
+                                rp.to_string_lossy().to_string(),
                             );
                         }
 
@@ -344,7 +397,7 @@ pub fn add_install<R: Runtime>(
                                 QueueJobPayload::Runner(RunnerDownloadPayload {
                                     runner_version: runv.to_string(),
                                     runner_url: dl_url,
-                                    runner_path: rp.to_str().unwrap().to_string(),
+                                    runner_path: rp.to_string_lossy().to_string(),
                                     runner_hash: dl_hash,
                                 }),
                             );
@@ -356,7 +409,7 @@ pub fn add_install<R: Runtime>(
             if gm.biz == "wuwa_global" && skip_game_dl {
                 crate::utils::apply_patch(
                     &app,
-                    Path::new(&directory.clone()).to_str().unwrap().to_string(),
+                    directory.clone(),
                     "aki".to_string(),
                     "add".to_string(),
                 );
@@ -443,7 +496,11 @@ pub fn add_install<R: Runtime>(
             default_graphics_api,
             xxmi_cfg,
         )
-        .unwrap();
+        .map_err(|e| {
+            log::error!("Failed to create installation record {}: {}", cuid, e);
+            e
+        })
+        .ok()?;
         log::info!("Created installation {} (\"{}\")", cuid, name);
         Some(AddInstallRsp {
             success: true,
@@ -1457,59 +1514,62 @@ pub fn get_download_sizes<R: Runtime>(
     path: String,
     region: Option<String>,
 ) -> Option<DownloadSizesRsp> {
-    let manifest = get_manifest(&app, biz + ".json");
-
-    if manifest.is_some() {
-        let m = manifest.unwrap();
-
-        let entry = m
-            .game_versions
-            .into_iter()
-            .filter(|e| e.metadata.version == version)
-            .collect::<Vec<GameVersion>>();
-        let g = entry.get(0).unwrap();
-        let gs = if m.biz == "bh3_global" {
-            g.game
-                .full
-                .iter()
-                .filter(|e| {
-                    e.region_code.clone() == region.clone().unwrap_or("glb_official".to_string())
-                })
-                .into_iter()
-                .map(|x| x.decompressed_size.parse::<u64>().unwrap())
-                .sum::<u64>()
-        } else {
-            g.game
-                .full
-                .iter()
-                .map(|x| x.decompressed_size.parse::<u64>().unwrap())
-                .sum::<u64>()
-        };
-        let mut fss = gs;
-        if !g.audio.full.is_empty() {
-            let audios: Vec<_> = g.audio.full.iter().filter(|x| x.language == lang).collect();
-            let audio = audios
-                .get(0)
-                .unwrap()
-                .decompressed_size
-                .parse::<u64>()
-                .unwrap();
-            fss = gs.add(audio);
-        }
-
-        let p = PathBuf::from(&path);
-        let (a, t) = fischl::utils::get_disk_space(p);
-        Some(DownloadSizesRsp {
-            game_decompressed_size: prettify_bytes(fss),
-            free_disk_space: prettify_bytes(a),
-            total_disk_space: prettify_bytes(t),
-            game_decompressed_size_raw: fss,
-            free_disk_space_raw: a,
-            total_disk_space_raw: t,
-        })
+    let m = get_manifest(&app, biz + ".json")?;
+    let g = m
+        .game_versions
+        .iter()
+        .find(|e| e.metadata.version == version)?;
+    let gs = if m.biz == "bh3_global" {
+        let wanted_region = region.as_deref().unwrap_or("glb_official");
+        g.game
+            .full
+            .iter()
+            .filter(|e| e.region_code == wanted_region)
+            .map(|x| parse_size(&x.decompressed_size))
+            .sum::<u64>()
     } else {
-        None
+        g.game
+            .full
+            .iter()
+            .map(|x| parse_size(&x.decompressed_size))
+            .sum::<u64>()
+    };
+    let mut fss = gs;
+    if !g.audio.full.is_empty() {
+        let default_lang = if m.biz.ends_with("_cn") {
+            "zh-cn"
+        } else {
+            "en-us"
+        };
+        let wanted_lang = if lang.trim().is_empty() {
+            default_lang
+        } else {
+            lang.trim()
+        };
+        // China manifests store every audio package as a separate entry (for
+        // example nap_cn has 59 entries per language), so all matching entries
+        // must be summed instead of only the first one.
+        let audio_total = audio_decompressed_size(&g.audio.full, wanted_lang);
+        if audio_total == 0 && !g.audio.full.iter().any(|x| x.language == wanted_lang) {
+            log::warn!(
+                "No audio entries for language {} in {}, showing game size only",
+                wanted_lang,
+                m.biz
+            );
+        }
+        fss = gs.saturating_add(audio_total);
     }
+
+    let p = PathBuf::from(&path);
+    let (a, t) = fischl::utils::get_disk_space(p);
+    Some(DownloadSizesRsp {
+        game_decompressed_size: prettify_bytes(fss),
+        free_disk_space: prettify_bytes(a),
+        total_disk_space: prettify_bytes(t),
+        game_decompressed_size_raw: fss,
+        free_disk_space_raw: a,
+        total_disk_space_raw: t,
+    })
 }
 
 #[tauri::command]
@@ -2291,4 +2351,63 @@ fn shortcut_file_name(name: &str) -> String {
         .replace(": ", " - ")
         .replace(['<', '>', ':', '"', '/', '\\', '|', '?', '*'], "");
     name.trim_end_matches(['.', ' ']).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{audio_decompressed_size, default_install_options};
+    use crate::utils::models::FullAudioFile;
+
+    fn audio_file(language: &str, size: &str) -> FullAudioFile {
+        FullAudioFile {
+            file_url: "https://example.invalid/audio".to_string(),
+            compressed_size: size.to_string(),
+            decompressed_size: size.to_string(),
+            file_hash: "hash".to_string(),
+            file_path: "https://example.invalid/chunks".to_string(),
+            language: language.to_string(),
+            region_code: Some(String::new()),
+        }
+    }
+
+    #[test]
+    fn china_audio_size_sums_all_entries_for_selected_language() {
+        let audio = vec![
+            audio_file("zh-cn", "100"),
+            audio_file("zh-cn", "250"),
+            audio_file("en-us", "400"),
+            audio_file("ja-jp", "not-a-number"),
+        ];
+        assert_eq!(audio_decompressed_size(&audio, "zh-cn"), 350);
+        assert_eq!(audio_decompressed_size(&audio, "en-us"), 400);
+        assert_eq!(audio_decompressed_size(&audio, "ko-kr"), 0);
+    }
+
+    #[test]
+    fn china_games_default_to_china_audio_and_region() {
+        assert_eq!(
+            default_install_options("hk4e_cn", "", ""),
+            ("zh-cn".to_string(), "cn_official".to_string())
+        );
+        assert_eq!(
+            default_install_options("nap_cn", "   ", "  "),
+            ("zh-cn".to_string(), "cn_official".to_string())
+        );
+    }
+
+    #[test]
+    fn global_games_default_to_global_audio_and_region() {
+        assert_eq!(
+            default_install_options("hk4e_global", "", ""),
+            ("en-us".to_string(), "glb_official".to_string())
+        );
+    }
+
+    #[test]
+    fn explicit_install_options_are_preserved() {
+        assert_eq!(
+            default_install_options("nap_cn", "ja-jp", "cn_official"),
+            ("ja-jp".to_string(), "cn_official".to_string())
+        );
+    }
 }

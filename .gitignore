@@ -1,4 +1,5 @@
 # Custom
+.cache/
 node_sources.json
 src-tauri/cargo_sources.json
 ttl-bin/

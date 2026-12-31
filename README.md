@@ -34,14 +34,14 @@
 
 - Linux 下国服原神 7.3.0：启动、文件校验优先更新、Direct3D 11 初始化正常。
 - Linux 下星铁国服 4.7.0：以 Proton 启动正常，`Player.log` 记录 Unity/Direct3D 11 与国服版本号。
-- 自动门禁：`cargo test` 22 项通过；`pnpm test:frontend` 6 项通过；`pnpm run build` 通过。
+- 自动门禁：`cargo test` 31 项通过；`pnpm test:frontend` 6 项通过；`pnpm run build` 通过。
 - Linux 构建：已在 Ubuntu 22.04 LTS（glibc 2.35，与上游 `ubuntu-22.04` 构建基线一致）容器中重建 `deb`、`rpm`；包内所有 ELF 的最高 glibc 符号要求为 `GLIBC_2.34`，不高于 Ubuntu 22.04 LTS 的 glibc 2.35。Flatpak `.flatpak` 单文件 bundle 已重建并在 `org.gnome.Platform//50` 内通过启动冒烟，包内全部 ELF（含 indicator/dbusmenu 运行库）最高要求 `GLIBC_2.34`；AUR PKGBUILD 可在本地生成（尚未提交到 AUR）。
 - 镜像流程：镜像前缀设置、下载前询问、镜像失败回退直连、取消下载、失败原因查看已实现；Runner 镜像下载与大文件下载已实测。
 - 国服/国际服双清单加载与左下角区域切换已实现。
 
 ### 尚未充分验证 / 已知限制
 
-- 国服清单仓库 **不包含在本仓库中**。如果运行环境缺少本地 `game-manifests-cn` 仓库，应用会跳过加载国服清单，只显示上游全球清单，详见[国服清单要求](#国服清单要求)。
+- 国服清单 **已随本仓库与全部分发包内置**（`game-manifests-cn/`），由官方国服 HYP/下载器 API 的真实数据生成；仅当内置资源缺失时才会回退读取外部目录。部分游戏官方数据不提供的字段（例如 `telemetry_hosts`、旧版本完整清单）保持为空，不做伪造。
 - XXMI、FPS 解锁在国服环境下的运行时兼容性尚未实测（代码路径已保留）。
 - Windows 构建与运行未由本 fork 验证。
 - Flatpak bundle 已完成构建、导入、动态库检查与 `org.gnome.Platform//50` 内启动冒烟（12 秒未崩溃）；脚本会补入 GNOME 运行时缺少的 `libayatana-appindicator3` / `libdbusmenu` 运行库。完整 GUI 交互与游戏启动回归仍待补做。
@@ -54,8 +54,9 @@
 
 ### 国服与本 fork 改动
 
-- 支持从本地国服清单仓库加载 `hk4e_cn`（原神国服）与 `hkrpg_cn`（星铁国服）。
-- 国服启动适配：`YuanShen.exe -> gimi`、`StarRail.exe -> srmi`；国服引擎日志路径与 Discord RPC 图标适配。
+- 内置国服清单支持 `hk4e_cn`（原神国服）、`hkrpg_cn`（星铁国服）、`nap_cn`（绝区零国服）、`hyg_cn`（星布谷地国服）与 `bh3_cn`（崩坏3国服）；无官方 build 数据的 `abc_cn` 不会生成清单。
+- 国服下载默认音频语言为 `zh-cn`、区域为 `cn_official`，安装界面可按游戏选择音频语言；国服预下载（`preload`）为空对象。
+- 国服启动适配：`YuanShen.exe -> gimi`、`StarRail.exe -> srmi` 等；国服引擎日志路径与 Discord RPC 图标适配。
 - 清单同源约束：全球服安装只接受 `TwintailTeam/game-manifests` 清单，国服安装只接受 `local/game-manifests-cn` 清单；更新/修复/预下载等维护入口遇到来源不匹配会拒绝操作。
 - 左下角可在 Global / China 之间按游戏家族切换，并显示对应区域与版本。
 - 应用内更新检查已禁用；应用身份版本为 `2.5.5-cn.2`。
@@ -95,23 +96,25 @@
 - **应用内自动更新**
 - **GitHub 自动发版**
 
-### 国服清单要求
+### 国服清单
 
-本 fork 的国服清单来自独立仓库，不在本仓库内分发。应用按以下顺序查找国服清单源目录：
+`game-manifests-cn/` 随仓库提供，并通过 Tauri `bundle.resources`、deb/rpm 与 Flatpak 内置到 `resources/game-manifests-cn/`，无需用户另行准备外部目录。清单由 `scripts/generate_cn_manifests.py` 在线生成：全局基线 `extra` 从 GitHub 的 `TwintailTeam/game-manifests` 拉取，国服数据从官方国服 HYP/下载器 API 获取，生成结果仅包含 HTTPS 数据地址，不伪造版本、URL、校验和、大小或名称。网络请求优先；无法访问网络时可回退读取 `--cache-dir`（默认 `.cache/cn`）中的本地缓存；若网络与缓存都不可用，则保留现有内置 `game-manifests-cn/` 清单，国服支持不会因 GitHub 不可达而消失。
 
-1. 环境变量 `TTL_CN_MANIFESTS_PATH`
-2. 默认路径 `$HOME/.local/twintaillauncher-cn/game-manifests-cn`
+应用按以下顺序查找国服清单源目录：
 
-目录中必须存在 `repository.json`，并包含 `hk4e_cn.json`、`hkrpg_cn.json` 等清单文件；应用同步时使用该仓库的 `cn` 分支。首次启动会将清单克隆到数据目录的 `manifests/local/game-manifests-cn`，之后每次启动按镜像策略快进更新。若源目录不存在，应用会跳过国服清单，仅保留全球清单。
+1. 环境变量 `TTL_CN_MANIFESTS_PATH`（覆盖内置清单，便于调试或临时更新）
+2. 内置资源目录 `<resources>/game-manifests-cn`
+3. 旧版外部目录 `$HOME/.local/twintaillauncher-cn/game-manifests-cn`
 
-> 旧默认路径 `$HOME/GitProjects/game-manifests-cn` 已不再使用；已有仓库请移动到新默认路径，或通过 `TTL_CN_MANIFESTS_PATH` 指定原位置。
+源目录必须包含 `repository.json`。应用启动时会在任何 GitHub 网络同步之前，将内置国服清单静态同步到数据目录的 `manifests/local/game-manifests-cn` 并加载（不要求源目录是 git 仓库，也不要求 `origin` remote），因此即使全新安装、离线、无任何本地缓存或 GitHub 不可达，国服清单也始终可用；`--install=` 快速启动同样不依赖 GitHub。旧版外部 git 仓库若仍存在，只会尽力更新后再由内置静态文件覆盖。若 GitHub 清单同步失败但国服或已缓存的本地清单已加载，应用会记录警告并继续启动，不因网络问题阻断国服启动。
 
-当前国服清单仓库实际包含：
+当前国服清单包含：
 
-- `hk4e_cn`：原神国服（`YuanShen.exe`）
-- `hkrpg_cn`：崩坏：星穹铁道国服（`StarRail.exe`）
-
-> Flatpak 沙箱当前只映射了 `~/.local/twintaillauncher-cn/game-manifests-cn:ro`。使用 Flatpak 版本时请把国服清单仓库放在该路径，或自行修改 `flatpak/io.github.linglong_l.TwintailLauncherCn.yml` 与 `scripts/build_flatpak_bundle.sh` 中的挂载路径后重新构建。
+- `hyg_cn`：星布谷地国服（`PetitPlanet.exe`，1.0.0）
+- `nap_cn`：绝区零国服（`ZenlessZoneZero.exe`，3.4.0）
+- `hkrpg_cn`：崩坏：星穹铁道国服（`StarRail.exe`，4.8.0）
+- `hk4e_cn`：原神国服（`YuanShen.exe`，7.3.0）
+- `bh3_cn`：崩坏3国服（`BH3.exe`，9.2.0）
 
 ### 首次启动提示
 
@@ -131,6 +134,7 @@ pnpm run build:linux         # 构建 Linux deb / rpm
 pnpm run build:native        # 按当前系统构建
 pnpm run build:flatpak       # 生成 dist-packages/ 下的 .flatpak bundle
 pnpm run generate:aur        # 生成 ttl-bin / ttl-stable-src / ttl-git 的 PKGBUILD
+python3 scripts/generate_cn_manifests.py --output game-manifests-cn  # 从官方国服 API 重新生成内置清单
 ```
 
 注意事项：
@@ -190,6 +194,7 @@ TWINTAIL_DATA_DIR=~/.local/share/twintaillauncher-cn twintaillauncher-cn
 | -------------------- | ------------------------------------ |
 | 上游（fork 来源）    | `TwintailTeam/TwintailLauncher`      |
 | 游戏清单             | `TwintailTeam/game-manifests`        |
+| 国服游戏清单         | 本仓库内置 `game-manifests-cn/`（官方国服 API 生成） |
 | 运行器清单           | `TwintailTeam/runner-manifests`      |
 | 下载库               | `TwintailTeam/fischl-rs`             |
 | 参考实现（启动器）   | `an-anime-team/anime-games-launcher` |

@@ -164,6 +164,7 @@ export default function PopupOverlay(props: PopupOverlayProps) {
             openAsExisting={openDownloadAsExisting}
             setCurrentPage={setCurrentPage}
             imageVersion={imageVersion}
+            gamesinfo={gamesinfo}
           />
         )}
 

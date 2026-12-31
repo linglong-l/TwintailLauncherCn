@@ -13,11 +13,18 @@ import { PAGES } from "../pages/PAGES.ts";
 import { CachedImage } from "../common/CachedImage";
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { formatBytes } from "../../utils/progress";
 import { open } from "@tauri-apps/plugin-dialog";
 import {ModernPathInput, ModernSelect, ModernToggle} from "../common/SettingsComponents.tsx";
-import { translate } from "../../utils/i18n";
+import { translate, translateOptional } from "../../utils/i18n";
+
+const AUDIO_LANG_FALLBACK_LABELS: Record<string, string> = {
+    "zh-cn": "简体中文",
+    "en-us": "English",
+    "ja-jp": "日本語",
+    "ko-kr": "한국어",
+};
 
 interface IProps {
     disk: any;
@@ -37,9 +44,10 @@ interface IProps {
     openAsExisting?: boolean;
     setCurrentPage: (page: PAGES) => void;
     imageVersion?: number; // Used to force image re-load after network recovery
+    gamesinfo?: any[];
 }
 
-export default function DownloadGame({ disk, setOpenPopup, displayName, settings, biz, versions, background, icon, pushInstalls, runnerVersions, dxvkVersions, setCurrentInstall, fetchDownloadSizes, openAsExisting, setCurrentPage, imageVersion = 0 }: IProps) {
+export default function DownloadGame({ disk, setOpenPopup, displayName, settings, biz, versions, background, icon, pushInstalls, runnerVersions, dxvkVersions, setCurrentInstall, fetchDownloadSizes, openAsExisting, setCurrentPage, imageVersion = 0, gamesinfo = [] }: IProps) {
     const [skipGameDownload, setSkipGameDownload] = useState(!!openAsExisting);
     useEffect(() => { setSkipGameDownload(!!openAsExisting); }, [openAsExisting]);
     const [selectedGameVersion, setSelectedGameVersion] = useState(versions?.[0]?.value || "");
@@ -51,10 +59,44 @@ export default function DownloadGame({ disk, setOpenPopup, displayName, settings
         return selectedVersion?.background || background;
     });
 
-    // @ts-ignore
-    const [selectedAudioLang, setSelectedAudioLang] = useState("en-us");
-    // @ts-ignore
-    const [selectedRegionCode, setSelectedRegionCode] = useState("glb_official");
+    const isChina = biz.endsWith("_cn");
+    const gameInfo = useMemo(
+        () => (gamesinfo || []).find((g: any) => g.biz === biz),
+        [gamesinfo, biz]
+    );
+    const audioLanguages = useMemo(() => {
+        const langs = new Set<string>();
+        for (const version of gameInfo?.game_versions || []) {
+            for (const entry of version?.audio?.full || []) {
+                if (entry?.language) langs.add(entry.language);
+            }
+        }
+        const order = ["zh-cn", "en-us", "ja-jp", "ko-kr"];
+        return Array.from(langs).sort((a, b) => {
+            const ai = order.indexOf(a);
+            const bi = order.indexOf(b);
+            if (ai !== -1 || bi !== -1) return (ai === -1 ? order.length : ai) - (bi === -1 ? order.length : bi);
+            return a.localeCompare(b);
+        });
+    }, [gameInfo]);
+    const defaultAudioLang = isChina
+        ? (audioLanguages.includes("zh-cn") ? "zh-cn" : (audioLanguages[0] || "zh-cn"))
+        : "en-us";
+    const [selectedAudioLang, setSelectedAudioLang] = useState(defaultAudioLang);
+    const [selectedRegionCode, setSelectedRegionCode] = useState(isChina ? "cn_official" : "glb_official");
+
+    useEffect(() => {
+        setSelectedAudioLang(defaultAudioLang);
+        setSelectedRegionCode(isChina ? "cn_official" : "glb_official");
+    }, [biz, defaultAudioLang, isChina]);
+
+    const audioLangOptions = audioLanguages.map((lang) => {
+        const key = lang.replace("-", "_");
+        return {
+            value: lang,
+            name: translateOptional(`install_game.audio_language.${key}`) || AUDIO_LANG_FALLBACK_LABELS[lang] || lang,
+        };
+    });
 
     const [selectedRunnerVersion, setSelectedRunnerVersion] = useState(runnerVersions?.[0]?.value || "");
     // @ts-ignore
@@ -349,6 +391,20 @@ export default function DownloadGame({ disk, setOpenPopup, displayName, settings
                         )}
                     </div>
                 </div>
+                {isChina && audioLangOptions.length > 0 && (
+                    <div className="space-y-4">
+                        <h3 className="text-white/90 font-semibold text-lg flex items-center gap-2">
+                            <Gamepad2Icon className="text-emerald-400" size={20} /> {translate("install_game.game_specific_title")}
+                        </h3>
+                        <ModernSelect
+                            label={translate("install_game.audio_language.label")}
+                            description={translate("install_game.audio_language.description")}
+                            value={selectedAudioLang || ""}
+                            options={audioLangOptions}
+                            onChange={(val) => setSelectedAudioLang(val)}
+                        />
+                    </div>
+                )}
                 {biz === "bh3_global" && (
                     <div className="space-y-4">
                         <h3 className="text-white/90 font-semibold text-lg flex items-center gap-2">

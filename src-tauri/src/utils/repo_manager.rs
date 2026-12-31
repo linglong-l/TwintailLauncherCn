@@ -12,7 +12,7 @@ use crate::utils::models::{GameManifest, RepositoryManifest, RunnerManifest};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::BufReader;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -24,8 +24,6 @@ use crate::utils::db_manager::{
 };
 #[cfg(target_os = "linux")]
 use crate::utils::runner_from_runner_version;
-#[cfg(target_os = "linux")]
-use std::path::Path;
 
 fn manifest_branch() -> &'static str {
     if cfg!(debug_assertions) {
@@ -38,18 +36,43 @@ fn manifest_branch() -> &'static str {
 pub const CN_MANIFESTS_GITHUB_ID: &str = "local/game-manifests-cn";
 pub const CN_MANIFESTS_BRANCH: &str = "cn";
 
-/// 运行时解析：优先环境变量 TTL_CN_MANIFESTS_PATH，其次
-/// `$HOME/.local/twintaillauncher-cn/game-manifests-cn`；含 repository.json 才可用。
+/// 兼容旧接口：仅检查环境变量和旧版外部目录；含 repository.json 才可用。
+#[allow(dead_code)]
 pub fn cn_manifests_path() -> Option<PathBuf> {
     let raw = std::env::var_os("TTL_CN_MANIFESTS_PATH")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
         .or_else(default_cn_manifests_path)?;
-    if raw.join("repository.json").exists() {
-        Some(raw)
-    } else {
-        None
-    }
+    is_cn_manifests_dir(&raw).then_some(raw)
+}
+
+/// 国服清单源解析：显式环境变量 TTL_CN_MANIFESTS_PATH > 随应用打包的
+/// `resources/game-manifests-cn` > 旧版外部目录
+/// `$HOME/.local/twintaillauncher-cn/game-manifests-cn`。
+pub fn cn_manifests_source<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    let bundled = crate::utils::resources_dir(app).map(|dir| dir.join("game-manifests-cn"));
+    cn_manifests_source_from(
+        std::env::var_os("TTL_CN_MANIFESTS_PATH")
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from),
+        bundled,
+        default_cn_manifests_path(),
+    )
+}
+
+fn cn_manifests_source_from(
+    explicit: Option<PathBuf>,
+    bundled: Option<PathBuf>,
+    legacy: Option<PathBuf>,
+) -> Option<PathBuf> {
+    [explicit, bundled, legacy]
+        .into_iter()
+        .flatten()
+        .find(|path| is_cn_manifests_dir(path))
+}
+
+fn is_cn_manifests_dir(path: &Path) -> bool {
+    path.join("repository.json").is_file()
 }
 
 fn default_cn_manifests_path() -> Option<PathBuf> {
@@ -61,6 +84,58 @@ fn default_cn_manifests_path_from(home: PathBuf) -> PathBuf {
     home.join(".local")
         .join("twintaillauncher-cn")
         .join("game-manifests-cn")
+}
+
+/// Copy a static CN manifests directory into the user data directory. It never
+/// requires `.git` or an `origin` remote; files are written atomically so a
+/// running reader cannot observe a half-written manifest.
+fn sync_static_cn_manifests(src: &Path, dst: &Path) -> Result<(), DownloadError> {
+    let repo_manifest_file = src.join("repository.json");
+    let file = fs::File::open(&repo_manifest_file).map_err(|e| {
+        DownloadError::new(
+            "读取国服清单仓库",
+            repo_manifest_file.display().to_string(),
+            e.to_string(),
+        )
+    })?;
+    let rma: RepositoryManifest = serde_json::from_reader(BufReader::new(file)).map_err(|e| {
+        DownloadError::new(
+            "解析国服清单仓库",
+            repo_manifest_file.display().to_string(),
+            e.to_string(),
+        )
+    })?;
+    fs::create_dir_all(dst).map_err(|e| {
+        DownloadError::new("创建国服清单目录", dst.display().to_string(), e.to_string())
+    })?;
+    copy_file_atomic(&repo_manifest_file, &dst.join("repository.json"))?;
+    for name in &rma.manifests {
+        // Only plain filenames from repository.json are allowed.
+        if Path::new(name).file_name().and_then(|s| s.to_str()) != Some(name.as_str()) {
+            log::warn!("Skip unsafe CN manifest filename: {}", name);
+            continue;
+        }
+        let from = src.join(name);
+        if !from.is_file() {
+            log::error!("CN manifest {} is missing in {}", name, src.display());
+            continue;
+        }
+        if let Err(e) = copy_file_atomic(&from, &dst.join(name)) {
+            log::error!("Failed to sync CN manifest {}: {}", name, e);
+        }
+    }
+    Ok(())
+}
+
+fn copy_file_atomic(from: &Path, to: &Path) -> Result<(), DownloadError> {
+    let tmp = to.with_extension("json.tmp");
+    fs::copy(from, &tmp).map_err(|e| {
+        DownloadError::new("复制国服清单", from.display().to_string(), e.to_string())
+    })?;
+    fs::rename(&tmp, to).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        DownloadError::new("更新国服清单", to.display().to_string(), e.to_string())
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -202,11 +277,22 @@ pub fn update_repository_branch<R: Runtime>(
     path: &PathBuf,
     branch: &str,
 ) -> Result<RepoUpdateOutcome, DownloadError> {
-    if path.exists() {
-        update_repo_with_policy(app, path, branch)
-    } else {
-        Ok(RepoUpdateOutcome::Updated)
+    // Bundled/static CN manifest directories are not git repositories. Skip
+    // them instead of failing on a missing `.git` or `origin` remote.
+    if !path.exists() || !path.join(".git").exists() {
+        return Ok(RepoUpdateOutcome::Updated);
     }
+    let repo = git2::Repository::open(path).map_err(|e| {
+        DownloadError::new("打开仓库", path.display().to_string(), e.message().to_string())
+    })?;
+    if repo.find_remote("origin").is_err() {
+        log::debug!(
+            "Skipping repository update for {} (no origin remote)",
+            path.display()
+        );
+        return Ok(RepoUpdateOutcome::Updated);
+    }
+    update_repo_with_policy(app, path, branch)
 }
 
 fn sync_cn_manifests<R: Runtime>(
@@ -268,62 +354,55 @@ pub fn setup_cn_repository<R: Runtime>(
     app: &AppHandle<R>,
     path: &PathBuf,
 ) -> Result<(), DownloadError> {
-    let Some(src) = cn_manifests_path() else {
-        log::warn!("CN manifests repository not found; skipping China manifests");
+    let Some(src) = cn_manifests_source(app) else {
+        log::warn!("CN manifests source not found; skipping China manifests");
         return Ok(());
     };
     let (user, repo_name) = CN_MANIFESTS_GITHUB_ID
         .split_once('/')
         .unwrap_or(("local", "game-manifests-cn"));
     let repo_path = path.join(format!("{user}/{repo_name}"));
-    let repo_manifest = repo_path.join("repository.json");
     if !path.exists() {
         return Ok(());
     }
-    if !repo_path.exists() {
-        let src_string = src.to_string_lossy().to_string();
-        let Some(_repo) =
-            clone_repo_with_policy(app, &src_string, &repo_path, Some(CN_MANIFESTS_BRANCH))?
-        else {
-            log::info!("CN manifests clone cancelled");
-            return Ok(());
-        };
-        if !repo_manifest.exists() {
-            let _ = fs::remove_dir_all(&repo_path);
-            return Err(DownloadError::new(
-                "克隆国服清单仓库",
-                src_string,
-                "克隆成功但缺少 repository.json",
-            ));
-        }
-        create_repository(
-            app,
-            uuid::Uuid::now_v7().to_string(),
-            CN_MANIFESTS_GITHUB_ID,
-        )
-        .unwrap();
-        let repo_id = get_repository_info_by_github_id(app, CN_MANIFESTS_GITHUB_ID.to_string())
-            .unwrap()
-            .id;
-        sync_cn_manifests(app, &repo_path, &repo_manifest, &repo_id);
-    } else {
-        match update_repository_branch(app, &repo_path, CN_MANIFESTS_BRANCH)? {
-            RepoUpdateOutcome::Cancelled => {
-                log::info!("CN manifests update cancelled");
+    // Legacy clones of the old external CN repository may still have a `.git`
+    // directory. Update it best-effort, then overwrite with the bundled static
+    // files so the packaged manifests remain authoritative.
+    if repo_path.join(".git").exists() {
+        match update_repository_branch(app, &repo_path, CN_MANIFESTS_BRANCH) {
+            Ok(RepoUpdateOutcome::Cancelled) => {
+                log::info!("CN manifests git update cancelled");
             }
-            RepoUpdateOutcome::Updated => {}
+            Ok(RepoUpdateOutcome::Updated) => {}
+            Err(e) => log::warn!(
+                "Skipping legacy CN manifests git update for {}: {}",
+                repo_path.display(),
+                e
+            ),
         }
-        let repo_id =
-            match get_repository_info_by_github_id(app, CN_MANIFESTS_GITHUB_ID.to_string()) {
-                Some(r) => r.id,
-                None => {
-                    let id = uuid::Uuid::now_v7().to_string();
-                    create_repository(app, id.clone(), CN_MANIFESTS_GITHUB_ID).unwrap();
-                    id
-                }
-            };
-        sync_cn_manifests(app, &repo_path, &repo_manifest, &repo_id);
     }
+    sync_static_cn_manifests(&src, &repo_path)?;
+    // Migrate legacy clones to a plain static directory so subsequent startups
+    // never try to fetch the old local-origin CN repository.
+    if repo_path.join(".git").exists() {
+        let _ = fs::remove_dir_all(repo_path.join(".git"));
+    }
+    let repo_id = match get_repository_info_by_github_id(app, CN_MANIFESTS_GITHUB_ID.to_string()) {
+        Some(r) => r.id,
+        None => {
+            let id = uuid::Uuid::now_v7().to_string();
+            create_repository(app, id.clone(), CN_MANIFESTS_GITHUB_ID).map_err(|e| {
+                DownloadError::new("登记国服清单仓库", CN_MANIFESTS_GITHUB_ID, e.to_string())
+            })?;
+            id
+        }
+    };
+    sync_cn_manifests(
+        app,
+        &repo_path,
+        &repo_path.join("repository.json"),
+        &repo_id,
+    );
     Ok(())
 }
 
@@ -602,6 +681,24 @@ pub fn setup_compatibility_repository<R: Runtime>(
     Ok(())
 }
 
+/// Sync the bundled China manifests into the user data directory before the
+/// database-backed manifest load. This never touches the network, so China
+/// support exists even when GitHub is unreachable and no cache is present.
+pub fn ensure_bundled_cn_repository<R: Runtime>(app: &AppHandle<R>, data_path: &PathBuf) {
+    let manifests_dir = data_path.join("manifests");
+    if let Err(e) = fs::create_dir_all(&manifests_dir) {
+        log::warn!(
+            "Failed to create manifests directory {}: {}",
+            manifests_dir.display(),
+            e
+        );
+        return;
+    }
+    if let Err(e) = setup_cn_repository(app, &manifests_dir) {
+        log::warn!("Failed to sync bundled CN manifests: {}", e);
+    }
+}
+
 /// Run all startup manifest repository syncs (asking for mirror choice when configured) and reload manifests.
 pub fn sync_startup_repositories<R: Runtime>(
     app: &AppHandle<R>,
@@ -618,17 +715,31 @@ pub fn sync_startup_repositories<R: Runtime>(
         })?;
     }
     let mut errors = Vec::new();
+    // Sync bundled CN manifests first and load them before any network request.
+    let cn_ok = match setup_cn_repository(app, &manifests_dir) {
+        Ok(()) => true,
+        Err(e) => {
+            errors.push(format!("国服清单仓库: {e}"));
+            false
+        }
+    };
+    load_manifests(app, data_path.clone());
     if let Err(e) = setup_official_repository(app, &manifests_dir) {
         errors.push(format!("游戏清单仓库: {e}"));
-    }
-    if let Err(e) = setup_cn_repository(app, &manifests_dir) {
-        errors.push(format!("国服清单仓库: {e}"));
     }
     if let Err(e) = setup_compatibility_repository(app, &manifests_dir) {
         errors.push(format!("兼容性仓库: {e}"));
     }
     load_manifests(app, data_path.clone());
     if errors.is_empty() {
+        Ok(())
+    } else if cn_ok && !get_manifests(app).is_empty() {
+        // GitHub/network failures must not prevent launching with the bundled
+        // China manifests (or any cached repositories that were loaded).
+        log::warn!(
+            "Some manifest repositories failed to sync; continuing with local manifests: {}",
+            errors.join("; ")
+        );
         Ok(())
     } else {
         Err(DownloadError::with_causes(
@@ -1030,8 +1141,42 @@ enum ManifestData {
 
 #[cfg(test)]
 mod tests {
-    use super::default_cn_manifests_path_from;
+    use super::{
+        cn_manifests_source_from, default_cn_manifests_path_from, sync_static_cn_manifests,
+    };
+    use crate::utils::models::{GameManifest, RepositoryManifest};
+    use std::fs;
+    use std::io::BufReader;
     use std::path::PathBuf;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!(
+            "ttl-cn-manifests-{name}-{}",
+            uuid::Uuid::now_v7()
+        ));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    fn write_cn_repo(dir: &PathBuf, manifests: &[&str]) {
+        fs::create_dir_all(dir).unwrap();
+        let list = manifests
+            .iter()
+            .map(|m| format!("\"{m}\""))
+            .collect::<Vec<_>>()
+            .join(", ");
+        fs::write(
+            dir.join("repository.json"),
+            format!(
+                "{{\"name\":\"CN\",\"description\":\"test\",\"maintainers\":[\"local\"],\"manifests\":[{list}]}}"
+            ),
+        )
+        .unwrap();
+        for m in manifests {
+            fs::write(dir.join(m), format!("{{\"biz\":\"{m}\"}}")).unwrap();
+        }
+    }
 
     #[test]
     fn default_cn_manifests_path_is_under_user_data() {
@@ -1040,5 +1185,154 @@ mod tests {
             default_cn_manifests_path_from(home.clone()),
             home.join(".local/twintaillauncher-cn/game-manifests-cn")
         );
+    }
+
+    #[test]
+    fn cn_manifests_source_prefers_explicit_then_bundled_then_legacy() {
+        let base = temp_dir("source");
+        let explicit = base.join("explicit");
+        let bundled = base.join("bundled");
+        let legacy = base.join("legacy");
+        write_cn_repo(&explicit, &["hk4e_cn.json"]);
+        write_cn_repo(&bundled, &["hk4e_cn.json"]);
+        write_cn_repo(&legacy, &["hk4e_cn.json"]);
+
+        assert_eq!(
+            cn_manifests_source_from(
+                Some(explicit.clone()),
+                Some(bundled.clone()),
+                Some(legacy.clone())
+            ),
+            Some(explicit)
+        );
+        assert_eq!(
+            cn_manifests_source_from(None, Some(bundled.clone()), Some(legacy.clone())),
+            Some(bundled)
+        );
+        assert_eq!(
+            cn_manifests_source_from(None, None, Some(legacy.clone())),
+            Some(legacy)
+        );
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn cn_manifests_source_skips_directories_without_repository_json() {
+        let base = temp_dir("invalid");
+        let explicit = base.join("explicit");
+        let bundled = base.join("bundled");
+        let legacy = base.join("legacy");
+        fs::create_dir_all(&explicit).unwrap();
+        write_cn_repo(&bundled, &["hk4e_cn.json"]);
+
+        assert_eq!(
+            cn_manifests_source_from(Some(explicit), Some(bundled.clone()), Some(legacy.clone())),
+            Some(bundled)
+        );
+        assert_eq!(cn_manifests_source_from(None, None, Some(legacy)), None);
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn static_sync_copies_repository_and_manifests_without_git() {
+        let base = temp_dir("sync");
+        let src = base.join("src");
+        let dst = base.join("dst");
+        write_cn_repo(&src, &["hk4e_cn.json", "hkrpg_cn.json"]);
+
+        sync_static_cn_manifests(&src, &dst).unwrap();
+
+        assert!(dst.join("repository.json").is_file());
+        assert!(dst.join("hk4e_cn.json").is_file());
+        assert!(dst.join("hkrpg_cn.json").is_file());
+        assert!(!dst.join(".git").exists());
+
+        // Updating the source overwrites the synced copy.
+        fs::write(src.join("hk4e_cn.json"), "{\"biz\":\"updated\"}").unwrap();
+        sync_static_cn_manifests(&src, &dst).unwrap();
+        assert_eq!(
+            fs::read_to_string(dst.join("hk4e_cn.json")).unwrap(),
+            "{\"biz\":\"updated\"}"
+        );
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn static_sync_rejects_unsafe_manifest_paths_and_missing_files() {
+        let base = temp_dir("unsafe");
+        let src = base.join("src");
+        let dst = base.join("dst");
+        write_cn_repo(&src, &[]);
+        fs::write(
+            src.join("repository.json"),
+            r#"{"name":"CN","description":"test","maintainers":["local"],"manifests":["../escape.json","missing.json"]}"#,
+        )
+        .unwrap();
+
+        sync_static_cn_manifests(&src, &dst).unwrap();
+
+        assert!(dst.join("repository.json").is_file());
+        assert!(!base.join("escape.json").exists());
+        assert!(!dst.join("missing.json").exists());
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn bundled_cn_manifests_parse_and_cover_expected_games() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join("game-manifests-cn");
+        let repo_file = fs::File::open(dir.join("repository.json")).unwrap();
+        let rma: RepositoryManifest = serde_json::from_reader(BufReader::new(repo_file)).unwrap();
+        let mut bizs = Vec::new();
+        for name in &rma.manifests {
+            assert_eq!(name, &format!("{}.json", name.trim_end_matches(".json")));
+            let file = fs::File::open(dir.join(name)).unwrap();
+            let manifest: GameManifest = serde_json::from_reader(BufReader::new(file)).unwrap();
+            bizs.push(manifest.biz.clone());
+            assert_eq!(
+                name,
+                &format!("{}.json", manifest.biz),
+                "manifest filename must match biz"
+            );
+            assert!(!manifest.game_versions.is_empty());
+            assert!(
+                manifest
+                    .extra
+                    .preload
+                    .as_ref()
+                    .is_some_and(|p| p.metadata.is_none() && p.game.is_none() && p.audio.is_none()),
+                "{} preload must be empty",
+                manifest.biz
+            );
+            let latest = &manifest.game_versions[0];
+            let check = |url: &str, hash: &str, compressed: &str, decompressed: &str| {
+                assert!(!url.is_empty());
+                assert!(!hash.is_empty());
+                assert!(compressed.parse::<u64>().unwrap() > 0);
+                assert!(decompressed.parse::<u64>().unwrap() > 0);
+            };
+            for entry in &latest.game.full {
+                check(
+                    &entry.file_url,
+                    &entry.file_hash,
+                    &entry.compressed_size,
+                    &entry.decompressed_size,
+                );
+            }
+            for entry in &latest.audio.full {
+                check(
+                    &entry.file_url,
+                    &entry.file_hash,
+                    &entry.compressed_size,
+                    &entry.decompressed_size,
+                );
+            }
+        }
+        for expected in ["hyg_cn", "nap_cn", "hkrpg_cn", "hk4e_cn", "bh3_cn"] {
+            assert!(bizs.iter().any(|biz| biz == expected), "missing {expected}");
+        }
+        assert!(!bizs.iter().any(|biz| biz == "abc_cn"));
     }
 }

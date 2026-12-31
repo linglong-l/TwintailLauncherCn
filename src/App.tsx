@@ -958,8 +958,7 @@ export default class App extends React.Component<any, any> {
                 this.setState(() => ({ installSettings: null, gameManifest: null, preloadAvailable: false, installGameSwitches: {}, installGameFps: [], installGameGraphicsApi: null }));
             } else {
                 let md = await this.fetchManifestById(parsed.manifest_id);
-                // @ts-ignore
-                let isPreload = md.extra.preload['metadata'] !== null;
+                let isPreload = md?.extra?.preload?.metadata != null;
                 // Prepare switches and fps list for SettingsInstall (keep newer fields if present)
                 const switches = md?.extra?.switches ?? {};
                 const fpsList = Array.isArray(md?.extra?.fps_unlock_options) ? md.extra.fps_unlock_options.map((e: any) => ({ value: `${e}`, name: `${e}` })) : [];
@@ -1099,12 +1098,14 @@ export default class App extends React.Component<any, any> {
         ]);
 
         // Fetch download sizes and open popup only after data is ready
+        const biz = this.state.currentGame || "";
+        const isChina = biz.endsWith("_cn");
         this.fetchDownloadSizes(
-            this.state.currentGame,
+            biz,
             this.state.gameVersions[0]?.value,
-            "en-us",
-            `${this.state.globalSettings.default_game_path}/${this.state.currentGame}`,
-            "glb_official",
+            isChina ? "zh-cn" : "en-us",
+            `${this.state.globalSettings.default_game_path}/${biz}`,
+            isChina ? "cn_official" : "glb_official",
             () => {
                 // Open popup after download sizes are fetched
                 this.setState({ openPopup: POPUPS.DOWNLOADGAME, openDownloadAsExisting: existingInstall });

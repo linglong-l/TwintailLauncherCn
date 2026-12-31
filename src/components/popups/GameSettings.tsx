@@ -166,6 +166,8 @@ export default function GameSettings({
         || (gamesinfo || []).find((g: any) => g.manifest_id === installSettings.manifest_id)?.biz
         || "";
     const localizedInstallName = localizeGameName(gameBiz, installSettings.name) || installSettings.name || "Game Settings";
+    const installAudioLang = (installSettings.audio_langs && `${installSettings.audio_langs}`.trim()) || (gameBiz.endsWith("_cn") ? "zh-cn" : "en-us");
+    const installRegionCode = (installSettings.region_code && `${installSettings.region_code}`.trim()) || (gameBiz.endsWith("_cn") ? "cn_official" : "glb_official");
     const xxmiConfig = installSettings.xxmi_config || {};
     const selectedFps = `${installSettings.fps_value ?? "60"}`;
     const fpsOptionsRaw = (Array.isArray(prefetchedFps) ? prefetchedFps : []).map((opt: any) => ({
@@ -587,8 +589,8 @@ export default function GameSettings({
                                             emit("start_game_repair", {
                                                 install: installSettings.id,
                                                 biz: installSettings.manifest_id,
-                                                lang: "en-us",
-                                                region: installSettings.region_code
+                                                lang: installAudioLang,
+                                                region: installRegionCode
                                             });
                                         }}
                                         disabled={installSettings.steam_imported}

@@ -16,7 +16,6 @@ finish-args:
   - --allow=devel
   - --allow=multiarch
   - --allow=per-app-dev-shm
-  - --filesystem=~/.local/twintaillauncher-cn/game-manifests-cn:ro
   - --filesystem=/media
   - --filesystem=/run/media
   - --filesystem=/mnt
@@ -117,6 +116,8 @@ modules:
       - install -Dm644 src-tauri/target/release/build/resources/suspend_start.exe /app/lib/twintaillauncher-cn/resources/suspend_start.exe
       - mkdir -p /app/lib/twintaillauncher-cn/resources/locales
       - cp -r src-tauri/target/release/build/resources/locales/. /app/lib/twintaillauncher-cn/resources/locales/
+      - mkdir -p /app/lib/twintaillauncher-cn/resources/game-manifests-cn
+      - cp -r src-tauri/target/release/build/resources/game-manifests-cn/. /app/lib/twintaillauncher-cn/resources/game-manifests-cn/
       - install -Dm644 LICENSE /app/share/licenses/io.github.linglong_l.TwintailLauncherCn/LICENSE
     sources:
       - type: git
